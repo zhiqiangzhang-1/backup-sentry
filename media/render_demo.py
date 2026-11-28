@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-TRACES = ROOT / "traces" / "v3"
+TRACES = ROOT / "traces" / "v4"
 W, H, FPS = 1280, 720, 24
 FONTROOT = Path("/usr/share/fonts/truetype/dejavu")
 
@@ -65,7 +65,7 @@ def clip(rows, elapsed, case):
     sub = {"normal": "01  /  Unattended from delivery to verified receipt",
            "review": "02  /  A damaged resend blocks clean verification",
            "rotation": "03  /  Directory replacement triggers a safe stop",
-           "cancel": "04  /  One action interrupts an active read"}[case]
+           "cancel": "04  /  One interrupt stops the first message check"}[case]
     d.text((68, 141), sub, font=SUB, fill=DIM)
     d.rounded_rectangle((66, 191, 1214, 635), radius=20, fill="#101d2c", outline="#2d4c65", width=2)
     d.text((89, 210), "ACTUAL TERMINAL RECORDING   •   1× real time", font=SMALL, fill="#78ddce")
@@ -79,15 +79,16 @@ def clip(rows, elapsed, case):
             wrapped.append((chunk, color))
     for i, (line, color) in enumerate(wrapped[-15:]):
         d.text((89, 250 + i * 23), line, font=MONO, fill=color)
+    last_receipt = next((line for line in reversed(visible) if " | RECEIPT " in line), "")
     state = ("Pending work stopped; no receipt published." if case == "cancel" and any("CANCELLED" in t for t in visible)
              else "Four attachment digests match. Restore itself was not tested."
-             if any("CHECKSUM_VERIFIED" in t for t in visible)
+             if "status=CHECKSUM_VERIFIED" in last_receipt
              else "The watched directory changed. Inspect it and restart explicitly."
              if case == "rotation" and any("INBOX_DIRECTORY_CHANGED" in t for t in visible)
              else "Four digests match, but the damaged named resend still needs review."
-             if any("status=REVIEW" in t for t in visible)
-             else "Waiting for the missing third volume. No human action."
-             if any("INCOMPLETE" in t for t in visible)
+             if "status=REVIEW" in last_receipt
+             else "A partial batch has arrived. The watcher keeps checking."
+             if "status=INCOMPLETE" in last_receipt
              else "Watching the local receiving sandbox.")
     d.text((67, 662), state, font=SUB, fill=INK)
     return im
@@ -121,8 +122,8 @@ def render(output, auto, reviewed, rotated, stopped):
             if case == "cancel":
                 hold(card("A separate stop test", "A real queue. One interrupt. No completed receipt.",
                     ["Five messages are waiting, including a large attachment.",
-                     "The operator interrupts after the first read starts.",
-                     "A check compares the original inputs and inspects the audit trail." ]), 5)
+                     "The operator sends SIGINT on the first READ event.",
+                     "The audit shows no completed inspection; originals are checked byte for byte." ]), 5)
             for frame in range(round(rows[-1][0]*FPS)+1):
                 proc.stdin.write(clip(rows, frame/FPS, case).tobytes())
             hold(clip(rows, rows[-1][0]+.1, case), 7)
@@ -139,6 +140,6 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="sentry-capture-") as tmp:
         base = Path(tmp)
         TRACES.mkdir(parents=True, exist_ok=True)
-        render(Path(sys.argv[1]), capture(base, "normal", ["--scale", "2"]),
+        render(Path(sys.argv[1]), capture(base, "normal", ["--staggered"]),
                capture(base, "review", ["--review"]), capture(base, "rotation", ["--rotation"]),
                capture(base, "cancel", ["--cancel"]))

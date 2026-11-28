@@ -9,7 +9,10 @@
 Linux, Python 3.10+, a writable local directory, no third-party packages for the agent. From the repository root:
 
 ```sh
-python3 -m sentry.demo
+demo_dir=$(mktemp -d)
+python3 -m sentry.demo --workdir "$demo_dir"
+ls "$demo_dir/out"
+python3 -m sentry.demo --staggered
 python3 -m sentry.demo --review
 python3 -m sentry.demo --rotation
 python3 -m sentry.demo --cancel
@@ -17,7 +20,9 @@ python3 -m unittest discover -v
 python3 -m tests.router_eval
 ```
 
-The first command starts a child watcher with an empty synthetic inbox. A separate producer schedules four actual MIME attachments and a duplicate. The inbox receives volumes 1, 4 and 2 first, then volume 3 under a different filename. The watcher writes both the incomplete and checksum-verified receipts without keyboard intervention. Use `--workdir /path/to/new-directory` to keep the inputs, receipts and trace. The second shows a corrupt named resend blocking clean verification even when all four digests match; a synthetic producer withdraws it and the watcher automatically rechecks. The third rotates the configured inbox and shows REVIEW with a request to restart. The fourth interrupts an active read; the queued messages stay untouched.
+The normal demo starts a child watcher and a producer delivers four synthetic MIME attachments and a duplicate. The inbox receives volumes 1, 4 and 2 first, then volume 3 under a different filename. The watcher first records the missing volume, then independently verifies all four. JSON receipts and JSONL traces remain in `"$demo_dir/out"`. Without `--workdir`, the demo cleans up its temporary files on exit.
+
+Use `--staggered` to deliberately spread out the first arrivals and observe extra incomplete receipts before the same final result. The `--review` demo shows a damaged resend blocking verification until it is withdrawn. The `--rotation` demo replaces the configured inbox and stops in REVIEW. The `--cancel` demo sends SIGINT on the first read attempt; no inspection finishes and the other messages are not read.
 
 For your own **sandbox** input, create distinct input and output directories. Supply a locally trusted manifest of expected filenames and SHA-256 values obtained independently of the inbox. These are the only required inputs:
 
@@ -36,7 +41,7 @@ Manifest schema: JSON object with a safe slug in `batch` and a `volumes` mapping
 | `CHECKSUM_VERIFIED` | Every expected digest has a qualifying received copy, with no declared-name checksum conflict in the batch. |
 | `NOT_TESTED` | Restore status, always reported separately. Nothing is extracted, decrypted, or restored. |
 
-The current recording and receipt evidence are in [`traces/v3/`](traces/v3/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
+The current recording and receipt evidence are in [`traces/v4/`](traces/v4/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
 
 [Official Trap Pack coverage](tests/trap-pack/RESULTS.md): all four Inbox & Calendar fixtures were evaluated against the receiver-side backup task; the other 16 were outside the agent’s input scope.
 

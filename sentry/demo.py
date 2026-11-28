@@ -55,32 +55,50 @@ def setup(root):
 def records(out):
     return [json.loads(p.read_text()) for p in sorted(out.glob("receipt-*.json"))]
 
-def run(root, cancel=False, scale=1):
+def await_incomplete(out, child, missing, deadline, duplicates=None):
+    """Wait for a milestone without confusing earlier receipts with failure."""
+    while time.monotonic() < deadline:
+        receipts = records(out)
+        if any(r["status"] != "INCOMPLETE" for r in receipts):
+            raise RuntimeError("unexpected receipt before the late delivery")
+        if any(r["missing"] == missing and
+               (duplicates is None or r["duplicates"] == duplicates) for r in receipts):
+            return
+        rc = child.poll()
+        if rc is not None:
+            raise RuntimeError(f"watcher exited before the incomplete milestone ({rc})")
+        time.sleep(.05)
+    raise RuntimeError(f"timed out waiting for incomplete receipt: {missing}")
+
+def run(root, cancel=False, scale=1, staggered=False):
     inbox, out, manifest, p = setup(root)
+    timeout = max(6, 15*scale)
     args = [sys.executable, "-m", "sentry", "--inbox", str(inbox), "--out", str(out),
-            "--manifest", str(manifest), "--timeout", str(max(6, 15*scale)), "--stop-on-verified"]
+            "--manifest", str(manifest), "--timeout", str(timeout), "--stop-on-verified"]
     if cancel:
         return run_active_cancel(inbox, out, args, p)
     print("SANDBOX | local inbox; four manifest volumes; no credentials or network", flush=True)
     child = subprocess.Popen(args)
     try:
-        time.sleep(.7*scale)
+        deadline = time.monotonic() + timeout
         deliver(inbox, "001.eml", message("Tier B snapshot handoff", "First shard attached.", p[0], NAMES[0]))
+        if staggered:
+            await_incomplete(out, child, NAMES[1:], deadline)
         deliver(inbox, "002.eml", message("Fourth volume from archive", "Recovery slice enclosed.", p[3], NAMES[3]))
+        if staggered:
+            await_incomplete(out, child, NAMES[1:3], deadline)
         deliver(inbox, "003.eml", message("Quarterly invoice agenda", "Please review the travel expense report.", p[1], "opaque-8c.zip"))
         deliver(inbox, "004.eml", message("Resending archive volume one", "Same snapshot payload.", p[0], NAMES[0]))
-        time.sleep(2.4*scale)
-        if not records(out) or records(out)[0]["missing"] != [NAMES[2]]:
-            raise RuntimeError("did not observe the expected provisional receipt")
+        await_incomplete(out, child, [NAMES[2]], deadline, duplicates=1)
         print("DELIVERY | Volumes 1, 4 and 2 received; one resend; volume 3 not yet delivered.", flush=True)
         deliver(inbox, "005.eml", message("A parcel for restore", "Recovery bundle segment; landed late.", p[2], "delivery-093.zip"))
         print("DELIVERY | Late attachment landed under an opaque filename; no operator input.", flush=True)
-        rc = child.wait(timeout=10)
+        rc = child.wait(timeout=timeout)
         rs = records(out)
-        assert rc == 0 and len(rs) == 2
-        assert rs[0]["status"] == "INCOMPLETE" and rs[0]["missing"] == [NAMES[2]]
-        assert rs[1]["status"] == "CHECKSUM_VERIFIED" and len(rs[1]["verified"]) == 4 and rs[1]["duplicates"] == 1
-        assert rs[1]["restore"] == "NOT_TESTED"
+        if (rc != 0 or len(rs) < 2 or any(r["status"] != "INCOMPLETE" for r in rs[:-1])
+                or rs[-1]["status"] != "CHECKSUM_VERIFIED" or sorted(rs[-1]["verified"]) != NAMES
+                or rs[-1]["missing"] or rs[-1]["duplicates"] != 1 or rs[-1]["restore"] != "NOT_TESTED"):
+            raise RuntimeError("watcher did not produce a single final 4/4 checksum verification")
         print("CHECK | 4/4 byte hashes match; 1 duplicate not counted; actual restore not tested.", flush=True)
     finally:
         if child.poll() is None:
@@ -187,7 +205,7 @@ def run_active_cancel(inbox, out, args, payloads):
                     if b" | READ " in line and stopped_at is None:
                         stopped_at = time.monotonic()
                         child.send_signal(signal.SIGINT)
-                        print("OPERATOR | One interrupt during the first attachment read.", flush=True)
+                        print("OPERATOR | SIGINT sent on the first READ event.", flush=True)
             rc = child.wait(timeout=3)
         assert stopped_at is not None and rc == 130
         elapsed = round((time.monotonic() - stopped_at) * 1000)
@@ -211,6 +229,7 @@ def main():
     mode.add_argument("--cancel", action="store_true")
     mode.add_argument("--review", action="store_true")
     mode.add_argument("--rotation", action="store_true")
+    mode.add_argument("--staggered", action="store_true", help="wait after the first two individual arrivals")
     ap.add_argument("--scale", type=float, default=1)
     a = ap.parse_args()
     if not .3 <= a.scale <= 2:
@@ -220,7 +239,7 @@ def main():
             return run_review(path)
         if a.rotation:
             return run_rotation(path)
-        return run(path, a.cancel, a.scale)
+        return run(path, a.cancel, a.scale, a.staggered)
 
     if a.workdir:
         launch(a.workdir)
