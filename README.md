@@ -32,6 +32,8 @@ python3 -m sentry --manifest trusted-manifest.json --inbox sandbox-inbox --out r
 
 Manifest schema: JSON object with a safe slug in `batch` and a `volumes` mapping of expected `.zip` basenames to distinct lowercase 64-character SHA-256 digests. Never use a manifest attached to untrusted mail as your trust root. Producers should atomically rename a finished `.eml` file into the inbox. Ctrl+C (or SIGTERM) cancels the current process. Use `--stop-on-verified` when a single successful receipt should exit immediately. Exit statuses: 0 verified, 2 timeout without verification or startup error, 130 cancelled after watcher initialization.
 
+The polling wait never intentionally extends beyond the remaining `--timeout`. The watcher still performs a final scan; that scan and OS scheduling can add time.
+
 ## Read the receipt
 
 | Status | Meaning |
@@ -41,9 +43,9 @@ Manifest schema: JSON object with a safe slug in `batch` and a `volumes` mapping
 | `CHECKSUM_VERIFIED` | Every expected digest has a qualifying received copy, with no declared-name checksum conflict in the batch. |
 | `NOT_TESTED` | Restore status, always reported separately. Nothing is extracted, decrypted, or restored. |
 
-The current recording and receipt evidence are in [`traces/v5/`](traces/v5/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
+The current recording and receipt evidence are in [`traces/v6/`](traces/v6/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
 
-**Audit this unattended run:** In the [v5 trace](traces/v5/normal-trace-e096155ca359.jsonl#L9-L13), the model routes the opaque volume-2 attachment to `other`. The missing-volume rule automatically escalates and hashes it. The [final receipt](traces/v5/normal-receipt-e096155ca359-004.json) credits the same message as `hash_only` and shows 4/4 after the late third volume arrives. The model prioritizes work; only the manifest digests determine the result.
+**Audit this unattended run:** In the [v6 trace](traces/v6/normal-trace-f310877816cd.jsonl#L9-L13), the model routes the opaque volume-2 attachment to `other`. The missing-volume rule automatically escalates and hashes it. The [final receipt](traces/v6/normal-receipt-f310877816cd-004.json) credits the same message as `hash_only` and shows 4/4 after the late third volume arrives. The model prioritizes work; only the manifest digests determine the result.
 
 [Memory comparison and reproduction](tests/RESULTS.md#version-5-lower-peak-memory). The local parser retains the mail size limit and does not extract attachments.
 

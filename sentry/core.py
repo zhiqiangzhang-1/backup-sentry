@@ -385,12 +385,14 @@ class Sentry:
                             if stop_on_verified and receipt["status"] == "CHECKSUM_VERIFIED":
                                 self.event("finished", status=receipt["status"])
                                 return 0
-                            if time.monotonic() - self.start >= timeout:
+                            remaining = timeout - (time.monotonic() - self.start)
+                            if remaining <= 0:
                                 if self.previous is None:
                                     self.write_receipt(receipt)
                                 self.event("window_closed", status=receipt["status"])
                                 return 0 if receipt["status"] == "CHECKSUM_VERIFIED" else 2
-                            time.sleep(interval)
+                            # Keep the final scan without intentionally waiting past the deadline.
+                            time.sleep(min(interval, remaining))
                     except DirectoryChanged as change:
                         reason = change.kind + "_directory_changed"
                         self.event(reason, reason="configured_path_changed", operator_action="restart")

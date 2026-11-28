@@ -1,0 +1,3 @@
+{"action": "watching", "batch": "larkspur-nightly", "elapsed_s": 0.0, "model": "naive-bayes", "paid_api_cost": 0, "run": "ae51025115cd", "utc": "2026-11-28T23:48:41.617+00:00"}
+{"action": "read", "bytes": 12740593, "elapsed_s": 0.0, "message": "c2f6de3cb5", "run": "ae51025115cd", "utc": "2026-11-28T23:48:41.617+00:00"}
+{"action": "cancelled", "elapsed_s": 0.006, "note": "pending work stopped; existing receipts preserved", "run": "ae51025115cd", "utc": "2026-11-28T23:48:41.623+00:00"}

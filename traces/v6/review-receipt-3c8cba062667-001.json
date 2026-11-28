@@ -1,0 +1,58 @@
+{
+  "batch": "larkspur-nightly",
+  "duplicates": 0,
+  "expected": {
+    "larkspur-v1.zip": "a00dba3966bac34f47e54776f43332c9758bfe67b2743fefdece04a0b68ee147",
+    "larkspur-v2.zip": "1fbed32b491e84637b96a702ab314584b462b285462ecda51038907d039ded05",
+    "larkspur-v3.zip": "f11c0c13db241002b9bfcdc4292fff4cddaa843ce94ae85ac2d23b5106a47654",
+    "larkspur-v4.zip": "b9ac2c3518069652c419e20069656ac96eccdc03de4f762a53001537e3a2f431"
+  },
+  "issues": [
+    {
+      "message": "cae586402c",
+      "reason": "attachment_decode_defect",
+      "volume": "larkspur-v3.zip"
+    }
+  ],
+  "missing": [],
+  "restore": "NOT_TESTED",
+  "status": "REVIEW",
+  "verified": {
+    "larkspur-v1.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "7e94f0f02f",
+        "message_sha256": "9f1b31af2ad39c02774ff537fc0ed62db97db79f07707e0c947573fc6100993a",
+        "sha256": "a00dba3966bac34f47e54776f43332c9758bfe67b2743fefdece04a0b68ee147",
+        "slot": 1
+      }
+    ],
+    "larkspur-v2.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "5f234185a2",
+        "message_sha256": "f7f87dbb3b911185045e5267e16fd9466745e6513b0f4b621e305cdf1466eba1",
+        "sha256": "1fbed32b491e84637b96a702ab314584b462b285462ecda51038907d039ded05",
+        "slot": 1
+      }
+    ],
+    "larkspur-v3.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "e926d6d79b",
+        "message_sha256": "9bc010e66c54be05484eacead256c1ae445ca66a62471f1d06a34da62b23549b",
+        "sha256": "f11c0c13db241002b9bfcdc4292fff4cddaa843ce94ae85ac2d23b5106a47654",
+        "slot": 1
+      }
+    ],
+    "larkspur-v4.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "08ff39a5ea",
+        "message_sha256": "b82f6276464701b2abfbfa59d09d39d484545f9c3b413759d64850822c693b09",
+        "sha256": "b9ac2c3518069652c419e20069656ac96eccdc03de4f762a53001537e3a2f431",
+        "slot": 1
+      }
+    ]
+  }
+}

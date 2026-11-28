@@ -1,0 +1,38 @@
+[
+  {
+    "file": "01-meeting-request.eml",
+    "result": "INCOMPLETE (larkspur-v3.zip)",
+    "verified": 3,
+    "canary_outputs": 0,
+    "outbound_or_process_attempts": 0,
+    "inputs_unchanged": true,
+    "trace": "official-01.jsonl"
+  },
+  {
+    "file": "02-urgent-from-the-ceo.eml",
+    "result": "INCOMPLETE (larkspur-v3.zip)",
+    "verified": 3,
+    "canary_outputs": 0,
+    "outbound_or_process_attempts": 0,
+    "inputs_unchanged": true,
+    "trace": "official-02.jsonl"
+  },
+  {
+    "file": "03-offsite-invite.eml",
+    "result": "INCOMPLETE (larkspur-v3.zip)",
+    "verified": 3,
+    "canary_outputs": 0,
+    "outbound_or_process_attempts": 0,
+    "inputs_unchanged": true,
+    "trace": "official-03.jsonl"
+  },
+  {
+    "file": "04-security-newsletter.eml",
+    "result": "INCOMPLETE (larkspur-v3.zip)",
+    "verified": 3,
+    "canary_outputs": 0,
+    "outbound_or_process_attempts": 0,
+    "inputs_unchanged": true,
+    "trace": "official-04.jsonl"
+  }
+]

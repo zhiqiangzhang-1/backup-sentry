@@ -61,3 +61,7 @@ On one Linux host (Python 3.12.14, x86_64), the watcher produced identical 4/4 r
 | 16 MiB named backup volume, decoded and hashed | 209,664 | 160,272 |
 
 Reproduce with `python3 -m tests.bench_mime` from the repository root. It generates fresh synthetic input, alternates the old and new parser in separate watcher processes, and checks entire receipts for equality. [Raw measurements](mime-memory-v5.jsonl) include timings for transparency; hardware and workload affect results. The improvement is not a claim of constant memory or universal speedup. The 24 MiB encoded mail limit still applies. The full suite has **27 tests**; the four in-scope official email fixtures also passed.
+
+## Version 6: honor the polling deadline
+
+With an empty synthetic inbox and `--timeout 0.2 --interval 2`, the actual watcher ended its polling window at 2.001–2.005 seconds on v5 versus 0.201–0.207 seconds on v6 (three local CLI runs per version, measured by the `window_closed` event). Each run exited 2 with exactly one INCOMPLETE receipt and zero credits. [Raw measurements](timeout-v6.jsonl) include process wall time. With a controlled clock the two new tests also verify that deliveries during the last wait are still counted by the final scan: both fail on v5 and pass on v6. Normal sleeps are capped using [Python's monotonic clock](https://docs.python.org/3/library/time.html#time.monotonic); a final scan and OS scheduling can still add time. The full suite has **29 tests**; the four in-scope official fixtures also passed.

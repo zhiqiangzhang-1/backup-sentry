@@ -1,0 +1,6 @@
+{"revision": "v5", "trial": 1, "wall_s": 2.069, "window_s": 2.001, "exit": 2, "receipt_count": 1, "receipt_status": "INCOMPLETE", "credited": 0}
+{"revision": "v6", "trial": 1, "wall_s": 0.265, "window_s": 0.207, "exit": 2, "receipt_count": 1, "receipt_status": "INCOMPLETE", "credited": 0}
+{"revision": "v5", "trial": 2, "wall_s": 2.054, "window_s": 2.005, "exit": 2, "receipt_count": 1, "receipt_status": "INCOMPLETE", "credited": 0}
+{"revision": "v6", "trial": 2, "wall_s": 0.255, "window_s": 0.201, "exit": 2, "receipt_count": 1, "receipt_status": "INCOMPLETE", "credited": 0}
+{"revision": "v5", "trial": 3, "wall_s": 2.053, "window_s": 2.005, "exit": 2, "receipt_count": 1, "receipt_status": "INCOMPLETE", "credited": 0}
+{"revision": "v6", "trial": 3, "wall_s": 0.261, "window_s": 0.201, "exit": 2, "receipt_count": 1, "receipt_status": "INCOMPLETE", "credited": 0}
