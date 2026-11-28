@@ -15,6 +15,7 @@ from .router import Router
 
 MAX_MAIL = 24 * 1024 * 1024
 MAX_MESSAGES = 128
+MAX_DIRECTORY_ENTRIES = 512
 MAX_PARTS = 96
 SAFE_BATCH = re.compile(r"[a-z0-9][a-z0-9-]{0,47}")
 SAFE_ZIP = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,95}\.zip", re.ASCII)
@@ -52,15 +53,35 @@ def load_manifest(path):
 def open_dir(path):
     return os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
 
-def read_mail(fd, name):
+def file_stamp(s):
+    return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+
+def inbox_names(fd):
+    names = set()
+    with os.scandir(fd) as entries:
+        for count, entry in enumerate(entries, 1):
+            if count > MAX_DIRECTORY_ENTRIES:
+                return None
+            if entry.name.endswith(".eml") and not entry.name.startswith("."):
+                names.add(entry.name)
+                if len(names) > MAX_MESSAGES:
+                    return None
+    return names
+
+def current_stamp(fd, name):
+    return file_stamp(os.stat(name, dir_fd=fd, follow_symlinks=False))
+
+def read_mail(fd, name, expected):
     f = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
     with os.fdopen(f, "rb") as reader:
         a = os.fstat(reader.fileno())
         if not stat.S_ISREG(a.st_mode) or a.st_size > MAX_MAIL:
             raise ValueError("not a bounded regular message")
+        if file_stamp(a) != expected:
+            raise ValueError("message replaced before read")
         data = reader.read(MAX_MAIL + 1)
         b = os.fstat(reader.fileno())
-        if len(data) != a.st_size or (a.st_mtime_ns, a.st_ctime_ns) != (b.st_mtime_ns, b.st_ctime_ns):
+        if len(data) != a.st_size or file_stamp(b) != expected:
             raise ValueError("message changed during read")
         return data
 
@@ -102,6 +123,7 @@ class Sentry:
         self.seq = 0
         self.previous = None
         self.last_escalation = None
+        self.scan_stamps = {}
 
     def event(self, action, **data):
         entry = {"run": self.run, "utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
@@ -109,6 +131,17 @@ class Sentry:
         self.audit.write(json.dumps(entry, sort_keys=True) + "\n")
         self.audit.flush()
         self.emit(entry)
+
+    def snapshot_is_current(self):
+        try:
+            if inbox_names(self.in_fd) != self.scan_stamps.keys():
+                return False
+            if any(current_stamp(self.in_fd, name) != stamp for name, stamp in self.scan_stamps.items()):
+                return False
+            # Catch entries arriving during the per-file identity check.
+            return inbox_names(self.in_fd) == self.scan_stamps.keys()
+        except OSError:
+            return False
 
     def write_receipt(self, receipt):
         self.seq += 1
@@ -123,6 +156,11 @@ class Sentry:
                 f.write("\n")
                 f.flush()
                 os.fsync(f.fileno())
+            # Recheck the inbox as late as possible. A fresh, bounded recheck catches
+            # known changes, but is not a filesystem transaction or a future guarantee.
+            if receipt["status"] == "CHECKSUM_VERIFIED" and not self.snapshot_is_current():
+                self.event("inbox_changed", reason="verification_withheld")
+                return False
             # link() publishes a complete, new file and never overwrites an existing receipt.
             os.link(tmp, final, src_dir_fd=self.out_fd, dst_dir_fd=self.out_fd, follow_symlinks=False)
         finally:
@@ -134,22 +172,16 @@ class Sentry:
         self.event("receipt", file=final, status=receipt["status"], missing=receipt["missing"],
                    verified=len(receipt["verified"]), duplicates=receipt["duplicates"],
                    restore=receipt["restore"])
+        return True
 
     def scan(self):
         volumes = self.manifest["volumes"]
         by_hash = {h: n for n, h in volumes.items()}
         matches = {n: [] for n in volumes}
         issues = []
-        inventory = []
-        capped = False
-        with os.scandir(self.in_fd) as entries:
-            for entry in entries:
-                if entry.name.endswith(".eml") and not entry.name.startswith("."):
-                    inventory.append(entry.name)
-                    if len(inventory) > MAX_MESSAGES:
-                        capped = True
-                        break
-        if capped:
+        self.scan_stamps = {}
+        inventory = inbox_names(self.in_fd)
+        if inventory is None:
             return self.receipt(matches, [{"reason": "inbox_limit"}], scope_error=True)
         # Only retain current input observations; withdrawn deliveries cannot count.
         for stale in self.cache.keys() - set(inventory):
@@ -159,11 +191,12 @@ class Sentry:
             ref = sha(name.encode("utf-8", "surrogateescape"))[:10]
             try:
                 s = os.stat(name, dir_fd=self.in_fd, follow_symlinks=False)
-                stamp = (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
+                stamp = file_stamp(s)
+                self.scan_stamps[name] = stamp
                 row = self.cache.get(name)
                 if not row or row["stamp"] != stamp:
                     self.event("read", message=ref, bytes=s.st_size)
-                    data = read_mail(self.in_fd, name)
+                    data = read_mail(self.in_fd, name, stamp)
                     route, margin, candidates, problems, pending = self.inspect(data)
                     row = dict(stamp=stamp, digest=sha(data), candidates=candidates,
                                problems=problems, pending=pending, fallback=None)
@@ -174,7 +207,7 @@ class Sentry:
                 self.cache.pop(name, None)
                 issues.append({"message": ref, "reason": "input_rejected"})
                 continue
-            issues.extend({"message": ref, "reason": issue} for issue in row["problems"])
+            issues.extend(self.problem_details(ref, row["problems"]))
             for filename, digest, slot in row["candidates"]:
                 self.reconcile((filename, digest, ref, row["digest"], slot), volumes, by_hash, matches, issues)
             if row["pending"]:
@@ -190,7 +223,7 @@ class Sentry:
             for name, ref, row in deferred:
                 try:
                     if row["fallback"] is None:
-                        data = read_mail(self.in_fd, name)
+                        data = read_mail(self.in_fd, name, row["stamp"])
                         if sha(data) != row["digest"]:
                             raise ValueError("message changed before second pass")
                         _, _, extra, problems, _ = self.inspect(data, opaque_only=True)
@@ -200,17 +233,24 @@ class Sentry:
                 except (OSError, ValueError, RecursionError):
                     issues.append({"message": ref, "reason": "deep_read_rejected"})
                     continue
-                issues.extend({"message": ref, "reason": issue} for issue in problems
-                              if issue not in row["problems"])
+                issues.extend(self.problem_details(ref, set(problems) - set(row["problems"])))
                 for filename, digest, slot in extra:
                     self.reconcile((filename, digest, ref, row["digest"], slot), volumes, by_hash, matches, issues)
         else:
             self.last_escalation = None
         return self.receipt(matches, issues)
 
+    @staticmethod
+    def problem_details(ref, problems):
+        for reason, detail in sorted(problems):
+            issue = {"message": ref, "reason": reason}
+            if detail:
+                issue["defect" if reason == "message_parse_defect" else "volume"] = detail
+            yield issue
+
     def inspect(self, data, opaque_only=False):
         msg = BytesParser(policy=policy.default).parsebytes(data)
-        problems = [type(d).__name__ for d in msg.defects]
+        problems = [("message_parse_defect", type(d).__name__) for d in msg.defects]
         if problems:
             return "uncertain", 0, [], sorted(set(problems)), 0
         subject = str(msg.get("Subject", ""))[:1200]
@@ -234,7 +274,7 @@ class Sentry:
                 continue
             dg = digest_part(p)
             if dg is None:
-                problems.append("attachment_decode_defect")
+                problems.append(("attachment_decode_defect", filename if named else ""))
             else:
                 candidates.append((filename, dg, slot))
         return route, margin, candidates, sorted(set(problems)), pending
@@ -255,7 +295,10 @@ class Sentry:
     def receipt(self, matches, issues, scope_error=False):
         verified = {name: copies for name, copies in matches.items() if copies}
         missing = sorted(set(matches) - set(verified))
-        blocked = {i["volume"] for i in issues if i["reason"] == "checksum_mismatch"}
+        blocked = any(i["reason"] in {"checksum_mismatch", "input_rejected",
+                                       "deep_read_rejected", "message_parse_defect"}
+                      or (i["reason"] == "attachment_decode_defect" and "volume" in i)
+                      for i in issues)
         if scope_error:
             status = "REVIEW"
         elif missing:
@@ -291,7 +334,16 @@ class Sentry:
                             receipt = self.scan()
                             observed = bool(receipt["verified"] or receipt["issues"])
                             if (observed or self.previous is not None) and receipt != self.previous:
-                                self.write_receipt(receipt)
+                                if not self.write_receipt(receipt):
+                                    remaining = timeout - (time.monotonic() - self.start)
+                                    if remaining > 0:
+                                        time.sleep(min(interval, remaining))
+                                        continue
+                                    receipt = self.receipt(
+                                        {name: [] for name in self.manifest["volumes"]},
+                                        [{"reason": "inbox_changed_during_verification"}], scope_error=True)
+                                    if receipt != self.previous:
+                                        self.write_receipt(receipt)
                                 self.previous = receipt
                             if stop_on_verified and receipt["status"] == "CHECKSUM_VERIFIED":
                                 self.event("finished", status=receipt["status"])

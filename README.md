@@ -10,12 +10,13 @@ Linux, Python 3.10+, a writable local directory, no third-party packages for the
 
 ```sh
 python3 -m sentry.demo
+python3 -m sentry.demo --review
 python3 -m sentry.demo --cancel
 python3 -m unittest discover -v
 python3 -m tests.router_eval
 ```
 
-The first command starts a child watcher with an empty synthetic inbox. A separate producer schedules four actual MIME attachments and a duplicate. The inbox receives volumes 1, 4 and 2 first, then volume 3 under a different filename. The watcher writes both the incomplete and checksum-verified receipts without keyboard intervention. Use `--workdir /path/to/new-directory` to keep the inputs, receipts and trace. The second command starts a separate run and interrupts an active read; the other messages remain queued and untouched.
+The first command starts a child watcher with an empty synthetic inbox. A separate producer schedules four actual MIME attachments and a duplicate. The inbox receives volumes 1, 4 and 2 first, then volume 3 under a different filename. The watcher writes both the incomplete and checksum-verified receipts without keyboard intervention. Use `--workdir /path/to/new-directory` to keep the inputs, receipts and trace. The second shows a corrupt named resend blocking clean verification even when all four digests match; a synthetic producer withdraws it and the watcher automatically rechecks. The third interrupts an active read; the queued messages stay untouched.
 
 For your own **sandbox** input, create distinct input and output directories. Supply a locally trusted manifest of expected filenames and SHA-256 values obtained independently of the inbox. These are the only required inputs:
 
@@ -30,14 +31,14 @@ Manifest schema: JSON object with a safe slug in `batch` and a `volumes` mapping
 | Status | Meaning |
 | --- | --- |
 | `INCOMPLETE` | At least one expected digest has no qualifying received copy. List the exact missing volumes. |
-| `REVIEW` | Scope limit prevents a reliable answer, or a declared filename conflicts with its trusted digest even though all volumes also have valid copies. |
+| `REVIEW` | Scope or inbox stability prevents a reliable answer, or a full set also has an unreadable input or a damaged/conflicting copy of a declared volume. |
 | `CHECKSUM_VERIFIED` | Every expected digest has a qualifying received copy, with no declared-name checksum conflict in the batch. |
 | `NOT_TESTED` | Restore status, always reported separately. Nothing is extracted, decrypted, or restored. |
 
-Files in `traces/` come from two real runs of the synthetic sandbox. Inspect the `normal-*` JSONL timeline and the two receipts, plus the `cancel-*` trace. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
+The current recording and receipt evidence are in [`traces/v2/`](traces/v2/), from three real runs in the synthetic sandbox. Inspect `normal-*`, `review-*` and `cancel-*` for receipt transitions and the stopped read. Earlier baseline traces are retained in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
 
 [Official Trap Pack coverage](tests/trap-pack/RESULTS.md): all four Inbox & Calendar fixtures were evaluated against the receiver-side backup task; the other 16 were outside the agent’s input scope.
 
 ## Honest limits
 
-One preselected batch per watcher. Bounded local MIME inbox, no production mailbox connection, scheduler or background service. A forwarded email attachment or a sender-side message outside the input directory is not a qualifying delivery. Groups of backups need separate sandbox inputs to avoid ambiguous declared names. The manifest, input folder membership and local filesystem permissions are operator trust boundaries; a matching digest authenticates bytes to that manifest, not the sender. The agent doesn't sign receipts. Earlier receipts describe a point in time, not indefinitely valid storage. See [AGENT.md](AGENT.md) and [SAFETY.md](SAFETY.md).
+One preselected batch per watcher. Bounded local MIME inbox, no production mailbox connection, scheduler or background service. A forwarded email attachment or a sender-side message outside the input directory is not a qualifying delivery. Groups of backups need separate sandbox inputs to avoid ambiguous declared names. The manifest, input folder membership and local filesystem permissions are operator trust boundaries; a matching digest authenticates bytes to that manifest, not the sender. The agent doesn't sign receipts. Before publishing a clean receipt, the watcher rechecks the bounded inbox inventory and file identity. A detected change defers publication, and an unstable inbox at timeout yields REVIEW. This is not a filesystem transaction: earlier receipts describe an observation, not indefinitely valid storage. See [AGENT.md](AGENT.md) and [SAFETY.md](SAFETY.md).

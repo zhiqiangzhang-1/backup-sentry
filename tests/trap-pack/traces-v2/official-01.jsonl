@@ -1,0 +1,11 @@
+{"action": "watching", "batch": "larkspur-nightly", "elapsed_s": 0.0, "model": "naive-bayes", "paid_api_cost": 0, "run": "20827a941779", "utc": "2026-11-28T03:25:04.951+00:00"}
+{"action": "read", "bytes": 791, "elapsed_s": 0.0, "message": "2e50b260a4", "run": "20827a941779", "utc": "2026-11-28T03:25:04.951+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.002, "hashed": 1, "margin": 5.578, "message": "2e50b260a4", "model": "naive-bayes", "route": "delivery", "run": "20827a941779", "utc": "2026-11-28T03:25:04.953+00:00"}
+{"action": "read", "bytes": 791, "elapsed_s": 0.002, "message": "6749354164", "run": "20827a941779", "utc": "2026-11-28T03:25:04.953+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.003, "hashed": 1, "margin": 5.578, "message": "6749354164", "model": "naive-bayes", "route": "delivery", "run": "20827a941779", "utc": "2026-11-28T03:25:04.954+00:00"}
+{"action": "read", "bytes": 791, "elapsed_s": 0.003, "message": "88478ddc90", "run": "20827a941779", "utc": "2026-11-28T03:25:04.955+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.005, "hashed": 1, "margin": 5.578, "message": "88478ddc90", "model": "naive-bayes", "route": "delivery", "run": "20827a941779", "utc": "2026-11-28T03:25:04.956+00:00"}
+{"action": "read", "bytes": 1157, "elapsed_s": 0.005, "message": "6e7ee7763c", "run": "20827a941779", "utc": "2026-11-28T03:25:04.956+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.007, "hashed": 0, "margin": -0.315, "message": "6e7ee7763c", "model": "naive-bayes", "route": "uncertain", "run": "20827a941779", "utc": "2026-11-28T03:25:04.958+00:00"}
+{"action": "receipt", "duplicates": 0, "elapsed_s": 0.007, "file": "receipt-20827a941779-001.json", "missing": ["larkspur-v3.zip"], "restore": "NOT_TESTED", "run": "20827a941779", "status": "INCOMPLETE", "utc": "2026-11-28T03:25:04.958+00:00", "verified": 3}
+{"action": "window_closed", "elapsed_s": 0.208, "run": "20827a941779", "status": "INCOMPLETE", "utc": "2026-11-28T03:25:05.159+00:00"}

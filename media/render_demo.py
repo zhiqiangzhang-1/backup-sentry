@@ -1,4 +1,4 @@
-"""Capture two actual CLI processes and render their elapsed terminal output.
+"""Capture three actual CLI processes and render their elapsed terminal output.
 Pillow, FFmpeg and DejaVu fonts are optional, for reproducing the video only.
 """
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-TRACES = ROOT / "traces"
+TRACES = ROOT / "traces" / "v2"
 W, H, FPS = 1280, 720, 24
 FONTROOT = Path("/usr/share/fonts/truetype/dejavu")
 
@@ -60,10 +60,11 @@ def card(title, subtitle, lines):
     d.text((67, 677), "OFFLINE   /   SYNTHETIC INPUTS   /   NO PAID API", font=SMALL, fill=DIM)
     return im
 
-def clip(rows, elapsed, cancellation):
+def clip(rows, elapsed, case):
     im, d = canvas()
-    sub = ("02  /  One action interrupts an active read" if cancellation else
-           "01  /  Unattended from delivery to verified receipt")
+    sub = {"normal": "01  /  Unattended from delivery to verified receipt",
+           "review": "02  /  A damaged resend blocks clean verification",
+           "cancel": "03  /  One action interrupts an active read"}[case]
     d.text((68, 141), sub, font=SUB, fill=DIM)
     d.rounded_rectangle((66, 191, 1214, 635), radius=20, fill="#101d2c", outline="#2d4c65", width=2)
     d.text((89, 210), "ACTUAL TERMINAL RECORDING   •   1× real time", font=SMALL, fill="#78ddce")
@@ -71,22 +72,24 @@ def clip(rows, elapsed, cancellation):
     wrapped = []
     for line in visible:
         color = ("#79efd0" if any(x in line for x in ("CHECK |", "CHECKSUM_VERIFIED"))
-                 else "#f6d184" if any(x in line for x in ("INCOMPLETE", "CANCELLED", "OPERATOR", "DEEP_CHECK"))
+                 else "#f6d184" if any(x in line for x in ("INCOMPLETE", "REVIEW", "CANCELLED", "OPERATOR", "DEEP_CHECK"))
                  else DIM)
         for chunk in textwrap.wrap(line, width=108, replace_whitespace=False) or [""]:
             wrapped.append((chunk, color))
     for i, (line, color) in enumerate(wrapped[-15:]):
         d.text((89, 250 + i * 23), line, font=MONO, fill=color)
-    state = ("Pending work stopped; no receipt published." if cancellation and any("CANCELLED" in t for t in visible)
+    state = ("Pending work stopped; no receipt published." if case == "cancel" and any("CANCELLED" in t for t in visible)
              else "Four attachment digests match. Restore itself was not tested."
              if any("CHECKSUM_VERIFIED" in t for t in visible)
+             else "Four digests match, but the damaged named resend still needs review."
+             if any("status=REVIEW" in t for t in visible)
              else "Waiting for the missing third volume. No human action."
              if any("INCOMPLETE" in t for t in visible)
              else "Watching the local receiving sandbox.")
     d.text((67, 662), state, font=SUB, fill=INK)
     return im
 
-def render(output, auto, stopped):
+def render(output, auto, reviewed, stopped):
     proc = subprocess.Popen(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}",
         "-framerate", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf",
@@ -101,19 +104,24 @@ def render(output, auto, stopped):
              ["Volumes arrive out of order and can be resent under different names.",
               "An offline text model prioritizes checks. A trusted manifest decides what counts.",
               "The next clip is one uninterrupted, unattended run with timed synthetic deliveries."]), 6)
-        for rows, cancelled in [(auto, False), (stopped, True)]:
-            if cancelled:
+        for rows, case in [(auto, "normal"), (reviewed, "review"), (stopped, "cancel")]:
+            if case == "review":
+                hold(card("Four matches are not enough", "An unreadable named resend blocks a clean receipt.",
+                    ["The full set is present, but one damaged duplicate names volume 3.",
+                     "The watcher reports REVIEW instead of certifying the batch.",
+                     "When the fixture producer withdraws it, the watcher reassesses automatically."]), 6)
+            if case == "cancel":
                 hold(card("A separate stop test", "A real queue. One interrupt. No completed receipt.",
                     ["Five messages are waiting, including a large attachment.",
                      "The operator interrupts after the first read starts.",
                      "A check compares the original inputs and inspects the audit trail." ]), 5)
             for frame in range(round(rows[-1][0]*FPS)+1):
-                proc.stdin.write(clip(rows, frame/FPS, cancelled).tobytes())
-            hold(clip(rows, rows[-1][0]+.1, cancelled), 7)
+                proc.stdin.write(clip(rows, frame/FPS, case).tobytes())
+            hold(clip(rows, rows[-1][0]+.1, case), 7)
         hold(card("What the receipt proves", "Matching SHA-256 on all expected volumes.",
              ["No extraction. No assertion that the application or data can be restored.",
               "The judge can run the same workflow locally with one command.",
-              "Live monitor and JSONL traces expose the decisions and the evidence."]), 6)
+              "The inbox is rechecked just before a clean receipt is published."]), 6)
     finally:
         proc.stdin.close()
     if proc.wait():
@@ -122,4 +130,6 @@ def render(output, auto, stopped):
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory(prefix="sentry-capture-") as tmp:
         base = Path(tmp)
-        render(Path(sys.argv[1]), capture(base, "normal", ["--scale", "2"]), capture(base, "cancel", ["--cancel"]))
+        TRACES.mkdir(parents=True, exist_ok=True)
+        render(Path(sys.argv[1]), capture(base, "normal", ["--scale", "2"]),
+               capture(base, "review", ["--review"]), capture(base, "cancel", ["--cancel"]))

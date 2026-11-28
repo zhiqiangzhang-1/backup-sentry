@@ -1,5 +1,6 @@
 """Generate real, fictional MIME deliveries and run an independent inbox watcher."""
 import argparse
+import base64
 import io
 import json
 import os
@@ -87,6 +88,43 @@ def run(root, cancel=False, scale=1):
             child.wait()
     return out
 
+def run_review(root):
+    """Exercise a valid full set plus a broken named resend in a real child."""
+    inbox, out, manifest, payloads = setup(root)
+    args = [sys.executable, "-m", "sentry", "--inbox", str(inbox), "--out", str(out),
+            "--manifest", str(manifest), "--timeout", "10", "--stop-on-verified"]
+    for i, payload in enumerate(payloads, 1):
+        deliver(inbox, f"{i:03}.eml", message("Backup volume", "Snapshot delivery.", payload, NAMES[i-1]))
+    bad_copy = inbox / "damaged-resend.eml"
+    raw = message("Backup resend", "This duplicate is damaged.", payloads[2], NAMES[2]).as_bytes()
+    encoded = base64.b64encode(payloads[2])[:20]
+    assert encoded in raw
+    bad_copy.write_bytes(raw.replace(encoded, b"!" + encoded, 1))
+    print("SANDBOX | 4 good volumes and 1 malformed resend naming volume 3.", flush=True)
+    child = subprocess.Popen(args)
+    try:
+        deadline = time.monotonic() + 5
+        first = []
+        while not first and time.monotonic() < deadline:
+            first = records(out)
+            if not first:
+                time.sleep(.05)
+        assert len(first) == 1 and first[0]["status"] == "REVIEW" and not first[0]["missing"]
+        assert any(x.get("volume") == NAMES[2] and x["reason"] == "attachment_decode_defect"
+                   for x in first[0]["issues"])
+        print("CHECK | 4/4 match, but the unreadable named resend still requires review.", flush=True)
+        time.sleep(2)
+        print("DELIVERY | Fixture producer withdraws the damaged duplicate; no operator input.", flush=True)
+        bad_copy.unlink()
+        rc = child.wait(timeout=5)
+        assert rc == 0 and [r["status"] for r in records(out)] == ["REVIEW", "CHECKSUM_VERIFIED"]
+        print("CHECK | Automatic recheck now verifies all four; restore untested.", flush=True)
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+    return out
+
 def run_active_cancel(inbox, out, args, payloads):
     # Real work queue: 1 large attachment and 4 remaining deliveries.
     heavy = b"synthetic workload\x00" * 490_000
@@ -134,16 +172,18 @@ def run_active_cancel(inbox, out, args, payloads):
 def main():
     ap = argparse.ArgumentParser(description="Run a fully local, timed demo with fictional mail.")
     ap.add_argument("--workdir", type=Path)
-    ap.add_argument("--cancel", action="store_true")
+    mode = ap.add_mutually_exclusive_group()
+    mode.add_argument("--cancel", action="store_true")
+    mode.add_argument("--review", action="store_true")
     ap.add_argument("--scale", type=float, default=1)
     a = ap.parse_args()
     if not .3 <= a.scale <= 2:
         ap.error("scale must be 0.3 to 2")
     if a.workdir:
-        run(a.workdir, a.cancel, a.scale)
+        run_review(a.workdir) if a.review else run(a.workdir, a.cancel, a.scale)
     else:
         with tempfile.TemporaryDirectory(prefix="backup-sentry-") as d:
-            run(Path(d), a.cancel, a.scale)
+            run_review(Path(d)) if a.review else run(Path(d), a.cancel, a.scale)
 
 if __name__ == "__main__":
     main()

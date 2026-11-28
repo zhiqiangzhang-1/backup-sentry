@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from sentry.core import MAX_MAIL, MAX_MESSAGES, Sentry, load_manifest
-from sentry.demo import NAMES, deliver, message, records, run, setup
+from sentry.demo import NAMES, deliver, message, records, run, run_review, setup
 from sentry.router import Router
 
 class Checks(unittest.TestCase):
@@ -31,6 +31,10 @@ class Checks(unittest.TestCase):
     def test_normal_run(self):
         out = run(self.root / "normal", scale=.4)
         self.assertEqual([r["status"] for r in records(out)], ["INCOMPLETE", "CHECKSUM_VERIFIED"])
+
+    def test_real_watcher_recovers_from_a_withdrawn_corrupt_resend(self):
+        out = run_review(self.root / "review-recovery")
+        self.assertEqual([r["status"] for r in records(out)], ["REVIEW", "CHECKSUM_VERIFIED"])
 
     def test_active_cancellation(self):
         self.assertEqual(records(run(self.root / "cancel", cancel=True)), [])
@@ -89,6 +93,90 @@ class Checks(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("attachment_decode_defect", {i["reason"] for i in r["issues"]})
         self.assertIn(NAMES[0], r["missing"])
+
+    def test_named_corrupt_resend_blocks_clean_verification(self):
+        import base64
+        for i in range(1, 5):
+            self.drop(i)
+        raw = message("Archive volume resend", "Payload", self.volumes[2], NAMES[2]).as_bytes()
+        prefix = base64.b64encode(self.volumes[2])[:20]
+        bad = raw.replace(prefix, b"!" + prefix, 1)
+        self.assertNotEqual(raw, bad)
+        (self.inc / "bad-resend.eml").write_bytes(bad)
+        rc, r = self.watch()
+        self.assertEqual(rc, 2)
+        self.assertEqual(r["status"], "REVIEW")
+        self.assertFalse(r["missing"])
+        self.assertIn((NAMES[2], "attachment_decode_defect"),
+                      {(i.get("volume"), i["reason"]) for i in r["issues"]})
+
+    def test_unreadable_inbox_item_blocks_clean_verification(self):
+        for i in range(1, 5):
+            self.drop(i)
+        with (self.inc / "over-limit.eml").open("wb") as f:
+            f.truncate(MAX_MAIL + 1)
+        rc, r = self.watch()
+        self.assertEqual((rc, r["status"]), (2, "REVIEW"))
+        self.assertFalse(r["missing"])
+        self.assertIn("input_rejected", {i["reason"] for i in r["issues"]})
+
+    def test_withdrawal_between_scan_and_publication_is_not_certified(self):
+        for i in range(1, 5):
+            self.drop(i)
+        publish = Sentry.write_receipt
+        changed = False
+        def withdraw(sentry, receipt):
+            nonlocal changed
+            if receipt["status"] == "CHECKSUM_VERIFIED" and not changed:
+                changed = True
+                (self.inc / "part-3.eml").unlink()
+            return publish(sentry, receipt)
+        with patch.object(Sentry, "write_receipt", withdraw):
+            rc, r = self.watch()
+        self.assertTrue(changed)
+        self.assertEqual((rc, r["status"], r["missing"]), (2, "INCOMPLETE", [NAMES[2]]))
+        self.assertTrue(any(e["action"] == "inbox_changed" for e in self.logs))
+        self.assertFalse(any(x["status"] == "CHECKSUM_VERIFIED" for x in records(self.out)))
+
+    def test_new_conflicting_delivery_between_scan_and_publication_is_not_certified(self):
+        for i in range(1, 5):
+            self.drop(i)
+        publish = Sentry.write_receipt
+        changed = False
+        def late_conflict(sentry, receipt):
+            nonlocal changed
+            if receipt["status"] == "CHECKSUM_VERIFIED" and not changed:
+                changed = True
+                deliver(self.inc, "late-conflict.eml",
+                        message("Archive volume resend", "Payload", self.volumes[1], NAMES[2]))
+            return publish(sentry, receipt)
+        with patch.object(Sentry, "write_receipt", late_conflict):
+            rc, r = self.watch()
+        self.assertTrue(changed)
+        self.assertEqual((rc, r["status"]), (2, "REVIEW"))
+        self.assertIn("checksum_mismatch", {i["reason"] for i in r["issues"]})
+        self.assertFalse(any(x["status"] == "CHECKSUM_VERIFIED" for x in records(self.out)))
+
+    def test_unstable_inbox_times_out_without_partial_files(self):
+        for i in range(1, 5):
+            self.drop(i)
+        checks = Sentry(self.m, self.inc, self.out, self.logs.append)
+        with patch.object(checks, "snapshot_is_current", return_value=False):
+            rc = checks.watch(.05, .1, True)
+        self.assertEqual(rc, 2)
+        self.assertEqual(len(records(self.out)), 1)
+        r = records(self.out)[0]
+        self.assertEqual((r["status"], r["verified"]), ("REVIEW", {}))
+        self.assertIn("inbox_changed_during_verification", {i["reason"] for i in r["issues"]})
+        self.assertFalse(list(self.out.glob(".*.tmp")))
+
+    def test_unrelated_directory_entries_are_also_bounded(self):
+        from sentry.core import MAX_DIRECTORY_ENTRIES
+        for i in range(MAX_DIRECTORY_ENTRIES + 1):
+            (self.inc / f"{i}.txt").touch()
+        rc, r = self.watch()
+        self.assertEqual((rc, r["status"]), (2, "REVIEW"))
+        self.assertEqual(r["issues"], [{"reason": "inbox_limit"}])
 
     def test_symlink_and_oversize_input(self):
         outside = self.root / "outside.eml"
