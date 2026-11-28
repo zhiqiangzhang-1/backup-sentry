@@ -41,7 +41,11 @@ Manifest schema: JSON object with a safe slug in `batch` and a `volumes` mapping
 | `CHECKSUM_VERIFIED` | Every expected digest has a qualifying received copy, with no declared-name checksum conflict in the batch. |
 | `NOT_TESTED` | Restore status, always reported separately. Nothing is extracted, decrypted, or restored. |
 
-The current recording and receipt evidence are in [`traces/v4/`](traces/v4/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
+The current recording and receipt evidence are in [`traces/v5/`](traces/v5/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
+
+**Audit this unattended run:** In the [v5 trace](traces/v5/normal-trace-e096155ca359.jsonl#L9-L13), the model routes the opaque volume-2 attachment to `other`. The missing-volume rule automatically escalates and hashes it. The [final receipt](traces/v5/normal-receipt-e096155ca359-004.json) credits the same message as `hash_only` and shows 4/4 after the late third volume arrives. The model prioritizes work; only the manifest digests determine the result.
+
+[Memory comparison and reproduction](tests/RESULTS.md#version-5-lower-peak-memory). The local parser retains the mail size limit and does not extract attachments.
 
 [Official Trap Pack coverage](tests/trap-pack/RESULTS.md): all four Inbox & Calendar fixtures were evaluated against the receiver-side backup task; the other 16 were outside the agent’s input scope.
 

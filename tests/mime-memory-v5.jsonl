@@ -1,0 +1,25 @@
+{"python": "3.12.14", "system": "Linux", "architecture": "x86_64", "metric": "Linux VmHWM in KiB"}
+{"scenario": "many", "style": "v4", "messages": 124, "bytes": 31204, "wall_s": 0.1158, "peak_rss_kib": 13784}
+{"scenario": "many", "style": "candidate", "messages": 124, "bytes": 31204, "wall_s": 0.12395, "peak_rss_kib": 13828}
+{"scenario": "many", "style": "candidate", "messages": 124, "bytes": 31204, "wall_s": 0.14794, "peak_rss_kib": 13828}
+{"scenario": "many", "style": "v4", "messages": 124, "bytes": 31204, "wall_s": 0.12762, "peak_rss_kib": 13780}
+{"scenario": "many", "style": "v4", "messages": 124, "bytes": 31204, "wall_s": 0.11956, "peak_rss_kib": 13776}
+{"scenario": "many", "style": "candidate", "messages": 124, "bytes": 31204, "wall_s": 0.12849, "peak_rss_kib": 13832}
+{"scenario": "mixed", "style": "v4", "messages": 52, "bytes": 51687892, "wall_s": 1.22489, "peak_rss_kib": 24752}
+{"scenario": "mixed", "style": "candidate", "messages": 52, "bytes": 51687892, "wall_s": 1.37371, "peak_rss_kib": 18328}
+{"scenario": "mixed", "style": "candidate", "messages": 52, "bytes": 51687892, "wall_s": 1.31131, "peak_rss_kib": 18348}
+{"scenario": "mixed", "style": "v4", "messages": 52, "bytes": 51687892, "wall_s": 1.07831, "peak_rss_kib": 24752}
+{"scenario": "mixed", "style": "v4", "messages": 52, "bytes": 51687892, "wall_s": 1.14968, "peak_rss_kib": 24748}
+{"scenario": "mixed", "style": "candidate", "messages": 52, "bytes": 51687892, "wall_s": 1.27808, "peak_rss_kib": 18364}
+{"scenario": "single-large", "style": "v4", "messages": 5, "bytes": 22962018, "wall_s": 1.40388, "peak_rss_kib": 209792}
+{"scenario": "single-large", "style": "candidate", "messages": 5, "bytes": 22962018, "wall_s": 0.46446, "peak_rss_kib": 97920}
+{"scenario": "single-large", "style": "candidate", "messages": 5, "bytes": 22962018, "wall_s": 0.46159, "peak_rss_kib": 97920}
+{"scenario": "single-large", "style": "v4", "messages": 5, "bytes": 22962018, "wall_s": 1.1645, "peak_rss_kib": 209792}
+{"scenario": "single-large", "style": "v4", "messages": 5, "bytes": 22962018, "wall_s": 0.55535, "peak_rss_kib": 209792}
+{"scenario": "single-large", "style": "candidate", "messages": 5, "bytes": 22962018, "wall_s": 0.50012, "peak_rss_kib": 97920}
+{"scenario": "named-large", "style": "v4", "messages": 4, "bytes": 22961218, "wall_s": 0.92008, "peak_rss_kib": 209664}
+{"scenario": "named-large", "style": "candidate", "messages": 4, "bytes": 22961218, "wall_s": 0.64754, "peak_rss_kib": 160272}
+{"scenario": "named-large", "style": "candidate", "messages": 4, "bytes": 22961218, "wall_s": 0.60534, "peak_rss_kib": 160328}
+{"scenario": "named-large", "style": "v4", "messages": 4, "bytes": 22961218, "wall_s": 0.71608, "peak_rss_kib": 209664}
+{"scenario": "named-large", "style": "v4", "messages": 4, "bytes": 22961218, "wall_s": 0.8892, "peak_rss_kib": 209664}
+{"scenario": "named-large", "style": "candidate", "messages": 4, "bytes": 22961218, "wall_s": 0.65541, "peak_rss_kib": 160224}

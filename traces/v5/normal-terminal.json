@@ -1,0 +1,90 @@
+[
+  [
+    0.064,
+    "SANDBOX | local inbox; four manifest volumes; no credentials or network"
+  ],
+  [
+    0.12,
+    "000.00s | WATCHING      | batch=larkspur-nightly, model=naive-bayes, paid_api_cost=0"
+  ],
+  [
+    0.12,
+    "000.00s | READ          | message=7e94f0f02f, bytes=786"
+  ],
+  [
+    0.124,
+    "000.00s | ROUTE         | message=7e94f0f02f, model=naive-bayes, route=delivery, margin=2.716, hashed=1, deferred=0"
+  ],
+  [
+    0.124,
+    "000.00s | RECEIPT       | file=receipt-e096155ca359-001.json, status=INCOMPLETE, missing=['larkspur-v2.zip', 'larkspur-v3.zip', 'larkspur-v4.zip'], verified=1, duplicates=0, restore=NOT_TESTED"
+  ],
+  [
+    0.375,
+    "000.26s | READ          | message=5f234185a2, bytes=792"
+  ],
+  [
+    0.379,
+    "000.26s | ROUTE         | message=5f234185a2, model=naive-bayes, route=delivery, margin=4.31, hashed=1, deferred=0"
+  ],
+  [
+    0.38,
+    "000.26s | RECEIPT       | file=receipt-e096155ca359-002.json, status=INCOMPLETE, missing=['larkspur-v2.zip', 'larkspur-v3.zip'], verified=2, duplicates=0, restore=NOT_TESTED"
+  ],
+  [
+    0.631,
+    "000.51s | READ          | message=e926d6d79b, bytes=804"
+  ],
+  [
+    0.633,
+    "000.51s | ROUTE         | message=e926d6d79b, model=naive-bayes, route=other, margin=-6.041, hashed=0, deferred=1"
+  ],
+  [
+    0.633,
+    "000.51s | READ          | message=08ff39a5ea, bytes=792"
+  ],
+  [
+    0.635,
+    "000.52s | ROUTE         | message=08ff39a5ea, model=naive-bayes, route=delivery, margin=5.592, hashed=1, deferred=0"
+  ],
+  [
+    0.635,
+    "000.52s | ESCALATION    | reason=unresolved_volumes, messages=1"
+  ],
+  [
+    0.637,
+    "000.52s | DEEP_CHECK    | message=e926d6d79b, hashed=1"
+  ],
+  [
+    0.637,
+    "000.52s | RECEIPT       | file=receipt-e096155ca359-003.json, status=INCOMPLETE, missing=['larkspur-v3.zip'], verified=3, duplicates=1, restore=NOT_TESTED"
+  ],
+  [
+    0.686,
+    "DELIVERY | Volumes 1, 4 and 2 received; one resend; volume 3 not yet delivered."
+  ],
+  [
+    0.687,
+    "DELIVERY | Late attachment landed under an opaque filename; no operator input."
+  ],
+  [
+    0.887,
+    "000.77s | READ          | message=0c5b3518b9, bytes=800"
+  ],
+  [
+    0.89,
+    "000.77s | ROUTE         | message=0c5b3518b9, model=naive-bayes, route=delivery, margin=2.714, hashed=1, deferred=0"
+  ],
+  [
+    0.89,
+    "000.77s | RECEIPT       | file=receipt-e096155ca359-004.json, status=CHECKSUM_VERIFIED, missing=[], verified=4, duplicates=1, restore=NOT_TESTED"
+  ],
+  [
+    0.89,
+    "000.77s | FINISHED      | status=CHECKSUM_VERIFIED"
+  ],
+  [
+    0.903,
+    "CHECK | 4/4 byte hashes match; 1 duplicate not counted; actual restore not tested."
+  ]
+]

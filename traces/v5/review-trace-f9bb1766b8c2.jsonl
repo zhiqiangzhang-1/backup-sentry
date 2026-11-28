@@ -1,0 +1,14 @@
+{"action": "watching", "batch": "larkspur-nightly", "elapsed_s": 0.0, "model": "naive-bayes", "paid_api_cost": 0, "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.525+00:00"}
+{"action": "read", "bytes": 773, "elapsed_s": 0.0, "message": "7e94f0f02f", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.526+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.003, "hashed": 1, "margin": 3.815, "message": "7e94f0f02f", "model": "naive-bayes", "route": "delivery", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.529+00:00"}
+{"action": "read", "bytes": 773, "elapsed_s": 0.004, "message": "5f234185a2", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.529+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.005, "hashed": 1, "margin": 3.815, "message": "5f234185a2", "model": "naive-bayes", "route": "delivery", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.531+00:00"}
+{"action": "read", "bytes": 773, "elapsed_s": 0.006, "message": "e926d6d79b", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.531+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.007, "hashed": 1, "margin": 3.815, "message": "e926d6d79b", "model": "naive-bayes", "route": "delivery", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.533+00:00"}
+{"action": "read", "bytes": 773, "elapsed_s": 0.007, "message": "08ff39a5ea", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.533+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.009, "hashed": 1, "margin": 3.815, "message": "08ff39a5ea", "model": "naive-bayes", "route": "delivery", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.534+00:00"}
+{"action": "read", "bytes": 782, "elapsed_s": 0.009, "message": "cae586402c", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.534+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.011, "hashed": 0, "margin": 1.056, "message": "cae586402c", "model": "naive-bayes", "route": "delivery", "run": "f9bb1766b8c2", "utc": "2026-11-28T15:23:41.536+00:00"}
+{"action": "receipt", "duplicates": 0, "elapsed_s": 0.012, "file": "receipt-f9bb1766b8c2-001.json", "missing": [], "restore": "NOT_TESTED", "run": "f9bb1766b8c2", "status": "REVIEW", "utc": "2026-11-28T15:23:41.537+00:00", "verified": 4}
+{"action": "receipt", "duplicates": 0, "elapsed_s": 2.265, "file": "receipt-f9bb1766b8c2-002.json", "missing": [], "restore": "NOT_TESTED", "run": "f9bb1766b8c2", "status": "CHECKSUM_VERIFIED", "utc": "2026-11-28T15:23:43.791+00:00", "verified": 4}
+{"action": "finished", "elapsed_s": 2.265, "run": "f9bb1766b8c2", "status": "CHECKSUM_VERIFIED", "utc": "2026-11-28T15:23:43.791+00:00"}

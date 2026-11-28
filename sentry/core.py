@@ -1,5 +1,6 @@
 """Offline receiver-side reconciler. Attachment bytes are hashed, never extracted."""
 import hashlib
+import io
 import json
 import os
 import re
@@ -8,7 +9,7 @@ import stat
 import time
 from datetime import datetime, timezone
 from email import policy
-from email.parser import BytesParser
+from email.parser import Parser
 from uuid import uuid4
 
 from .router import Router
@@ -125,6 +126,14 @@ def digest_part(part):
     if data is None or part.defects:
         return None
     return sha(data)
+
+def parse_message(data):
+    # Match BytesParser's ASCII/surrogateescape mapping without materializing
+    # a second whole-message string. Preserve wire line endings for digests
+    # of attachments that do not use a transfer encoding.
+    with io.TextIOWrapper(io.BytesIO(data), encoding="ascii",
+                          errors="surrogateescape", newline="") as stream:
+        return Parser(policy=policy.default).parse(stream)
 
 class Stop(BaseException):
     pass
@@ -275,7 +284,7 @@ class Sentry:
             yield issue
 
     def inspect(self, data, opaque_only=False):
-        msg = BytesParser(policy=policy.default).parsebytes(data)
+        msg = parse_message(data)
         problems = [("message_parse_defect", type(d).__name__) for d in msg.defects]
         if problems:
             return "uncertain", 0, [], sorted(set(problems)), 0

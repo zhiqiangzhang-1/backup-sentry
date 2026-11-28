@@ -46,3 +46,18 @@ In the [rotation recording](../traces/v3/rotation-terminal.json), a real watcher
 The v3 demo driver failed if the watcher recorded an earlier partial batch before the planned missing-volume-3 milestone. This was reproduced using an otherwise ordinary sandbox with the first two messages delivered across separate watcher polls. The watcher was correct; the demo's fixed sleep and two-receipt assumption were not.
 
 The revised demo waits for the expected incomplete receipt with a [bounded monotonic deadline](https://docs.python.org/3/library/time.html#time.monotonic). It permits earlier incomplete observations but rejects premature verification and requires one final 4/4 result. `--staggered` reproduces the ordering, while `--workdir` keeps the judge's own receipts and trace. The [recorded run](../traces/v4/normal-terminal.json) includes the extra incomplete observations. The full suite has **25 tests**. The four in-scope official email fixtures were rerun; the watcher is unchanged.
+
+## Version 5: lower peak memory
+
+The standard-library MIME parser now reads bounded raw bytes through an ASCII/surrogateescape text stream. This avoids an extra whole-message text copy while retaining the existing MIME tree and transfer decoder. Line endings are not translated: the tests verify exact unencoded bytes across CRLF, LF and bare CR, as well as matching results for encoded payloads and defects.
+
+On one Linux host (Python 3.12.14, x86_64), the watcher produced identical 4/4 receipts in all 24 synthetic trials. Median peak resident memory (Linux VmHWM, KiB):
+
+| Synthetic inbox | V4 parser | V5 parser |
+| --- | ---: | ---: |
+| 124 small emails | 13,780 | 13,828 |
+| 52 mixed emails (~49 MiB total) | 24,752 | 18,348 |
+| 16 MiB unrelated attachment, not decoded | 209,792 | 97,920 |
+| 16 MiB named backup volume, decoded and hashed | 209,664 | 160,272 |
+
+Reproduce with `python3 -m tests.bench_mime` from the repository root. It generates fresh synthetic input, alternates the old and new parser in separate watcher processes, and checks entire receipts for equality. [Raw measurements](mime-memory-v5.jsonl) include timings for transparency; hardware and workload affect results. The improvement is not a claim of constant memory or universal speedup. The 24 MiB encoded mail limit still applies. The full suite has **27 tests**; the four in-scope official email fixtures also passed.
