@@ -1,0 +1,26 @@
+[
+  [
+    0.491,
+    "SANDBOX | separate run; 5 received messages queued, including a ~9 MiB attachment."
+  ],
+  [
+    0.531,
+    "000.00s | WATCHING      | batch=larkspur-nightly, model=naive-bayes, paid_api_cost=0"
+  ],
+  [
+    0.531,
+    "000.00s | READ          | message=c2f6de3cb5, bytes=12740593"
+  ],
+  [
+    0.531,
+    "OPERATOR | One interrupt during the first attachment read."
+  ],
+  [
+    0.537,
+    "000.01s | CANCELLED     | note=pending work stopped; existing receipts preserved"
+  ],
+  [
+    0.554,
+    "CHECK | exited 130 in 13 ms; 4 queued reads skipped; no receipt; originals unchanged."
+  ]
+]

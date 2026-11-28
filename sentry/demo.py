@@ -1,0 +1,149 @@
+"""Generate real, fictional MIME deliveries and run an independent inbox watcher."""
+import argparse
+import io
+import json
+import os
+import selectors
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from email.message import EmailMessage
+from email.policy import SMTP
+from pathlib import Path
+from zipfile import ZipFile
+
+from .core import sha
+
+NAMES = [f"larkspur-v{i}.zip" for i in range(1, 5)]
+BATCH = "larkspur-nightly"
+
+def zip_bytes(i):
+    stream = io.BytesIO()
+    with ZipFile(stream, "w") as archive:
+        from zipfile import ZipInfo
+        archive.writestr(ZipInfo(f"record-{i}.txt"), f"Synthetic export shard {i}.\n")
+    return stream.getvalue()
+
+def message(subject, body, data=None, name=None):
+    m = EmailMessage(policy=SMTP)
+    m["From"] = "sandbox-export@larkspur.example"
+    m["To"] = "receiver@larkspur.example"
+    m["Subject"] = subject
+    m.set_content(body)
+    if data is not None:
+        m.add_attachment(data, maintype="application", subtype="zip", filename=name)
+    return m
+
+def deliver(inbox, path, m):
+    tmp = inbox / ("." + path)
+    tmp.write_bytes(m.as_bytes())
+    os.replace(tmp, inbox / path)
+
+def setup(root):
+    root.mkdir(parents=True, exist_ok=True)
+    inbox, out = root / "inbox", root / "out"
+    inbox.mkdir()
+    out.mkdir()
+    payloads = [zip_bytes(i) for i in range(1, 5)]
+    manifest = root / "manifest.json"
+    manifest.write_text(json.dumps({"batch": BATCH, "volumes": dict(zip(NAMES, map(sha, payloads)))}) + "\n")
+    return inbox, out, manifest, payloads
+
+def records(out):
+    return [json.loads(p.read_text()) for p in sorted(out.glob("receipt-*.json"))]
+
+def run(root, cancel=False, scale=1):
+    inbox, out, manifest, p = setup(root)
+    args = [sys.executable, "-m", "sentry", "--inbox", str(inbox), "--out", str(out),
+            "--manifest", str(manifest), "--timeout", str(max(6, 15*scale)), "--stop-on-verified"]
+    if cancel:
+        return run_active_cancel(inbox, out, args, p)
+    print("SANDBOX | local inbox; four manifest volumes; no credentials or network", flush=True)
+    child = subprocess.Popen(args)
+    try:
+        time.sleep(.7*scale)
+        deliver(inbox, "001.eml", message("Tier B snapshot handoff", "First shard attached.", p[0], NAMES[0]))
+        deliver(inbox, "002.eml", message("Fourth volume from archive", "Recovery slice enclosed.", p[3], NAMES[3]))
+        deliver(inbox, "003.eml", message("Quarterly invoice agenda", "Please review the travel expense report.", p[1], "opaque-8c.zip"))
+        deliver(inbox, "004.eml", message("Resending archive volume one", "Same snapshot payload.", p[0], NAMES[0]))
+        time.sleep(2.4*scale)
+        if not records(out) or records(out)[0]["missing"] != [NAMES[2]]:
+            raise RuntimeError("did not observe the expected provisional receipt")
+        print("DELIVERY | Volumes 1, 4 and 2 received; one resend; volume 3 not yet delivered.", flush=True)
+        deliver(inbox, "005.eml", message("A parcel for restore", "Recovery bundle segment; landed late.", p[2], "delivery-093.zip"))
+        print("DELIVERY | Late attachment landed under an opaque filename; no operator input.", flush=True)
+        rc = child.wait(timeout=10)
+        rs = records(out)
+        assert rc == 0 and len(rs) == 2
+        assert rs[0]["status"] == "INCOMPLETE" and rs[0]["missing"] == [NAMES[2]]
+        assert rs[1]["status"] == "CHECKSUM_VERIFIED" and len(rs[1]["verified"]) == 4 and rs[1]["duplicates"] == 1
+        assert rs[1]["restore"] == "NOT_TESTED"
+        print("CHECK | 4/4 byte hashes match; 1 duplicate not counted; actual restore not tested.", flush=True)
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+    return out
+
+def run_active_cancel(inbox, out, args, payloads):
+    # Real work queue: 1 large attachment and 4 remaining deliveries.
+    heavy = b"synthetic workload\x00" * 490_000
+    deliver(inbox, "000.eml", message("Snapshot archive payload", "Inspect this attachment.",
+                                      heavy, "other-generation.zip"))
+    for i, (name, data) in enumerate(zip(NAMES, payloads), 1):
+        deliver(inbox, f"{i:03}.eml", message("Backup volume", "Snapshot delivery.", data, name))
+    before = {p.name: sha(p.read_bytes()) for p in inbox.iterdir()}
+    print("SANDBOX | separate run; 5 received messages queued, including a ~9 MiB attachment.", flush=True)
+    child = subprocess.Popen(args, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    try:
+        with selectors.DefaultSelector() as sel:
+            sel.register(child.stdout, selectors.EVENT_READ)
+            pending = b""
+            stopped_at = None
+            expires = time.monotonic() + 8
+            while time.monotonic() < expires and sel.select(timeout=.5):
+                data = os.read(child.stdout.fileno(), 8192)
+                if not data:
+                    break
+                pending += data
+                while b"\n" in pending:
+                    line, pending = pending.split(b"\n", 1)
+                    print(line.decode("utf-8", "replace"), flush=True)
+                    if b" | READ " in line and stopped_at is None:
+                        stopped_at = time.monotonic()
+                        child.send_signal(signal.SIGINT)
+                        print("OPERATOR | One interrupt during the first attachment read.", flush=True)
+            rc = child.wait(timeout=3)
+        assert stopped_at is not None and rc == 130
+        elapsed = round((time.monotonic() - stopped_at) * 1000)
+        trace = [json.loads(line) for p in out.glob("trace-*.jsonl") for line in p.read_text().splitlines()]
+        assert sum(e["action"] == "read" for e in trace) == 1
+        assert not any(e["action"] == "route" for e in trace)
+        assert trace[-1]["action"] == "cancelled" and not records(out)
+        assert before == {p.name: sha(p.read_bytes()) for p in inbox.iterdir()}
+        print(f"CHECK | exited {rc} in {elapsed} ms; 4 queued reads skipped; no receipt; originals unchanged.", flush=True)
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+        child.stdout.close()
+    return out
+
+def main():
+    ap = argparse.ArgumentParser(description="Run a fully local, timed demo with fictional mail.")
+    ap.add_argument("--workdir", type=Path)
+    ap.add_argument("--cancel", action="store_true")
+    ap.add_argument("--scale", type=float, default=1)
+    a = ap.parse_args()
+    if not .3 <= a.scale <= 2:
+        ap.error("scale must be 0.3 to 2")
+    if a.workdir:
+        run(a.workdir, a.cancel, a.scale)
+    else:
+        with tempfile.TemporaryDirectory(prefix="backup-sentry-") as d:
+            run(Path(d), a.cancel, a.scale)
+
+if __name__ == "__main__":
+    main()

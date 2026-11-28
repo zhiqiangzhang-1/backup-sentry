@@ -1,0 +1,18 @@
+{
+  "n": 16,
+  "scope": "synthetic routing only, not restore accuracy",
+  "offline_model": {
+    "tp": 8,
+    "tn": 8,
+    "fp": 0,
+    "fn": 0,
+    "abstain": 0
+  },
+  "filename_baseline": {
+    "tp": 1,
+    "tn": 4,
+    "fp": 4,
+    "fn": 7,
+    "abstain": 0
+  }
+}
