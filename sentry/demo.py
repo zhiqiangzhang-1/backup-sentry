@@ -125,6 +125,41 @@ def run_review(root):
             child.wait()
     return out
 
+def run_rotation(root):
+    """Verify that moving an inbox aside never silently changes trust boundaries."""
+    inbox, out, manifest, payloads = setup(root)
+    archive = inbox.with_name("previous-inbox")
+    args = [sys.executable, "-m", "sentry", "--inbox", str(inbox), "--out", str(out),
+            "--manifest", str(manifest), "--timeout", "8", "--stop-on-verified"]
+    for i in (1, 2, 4):
+        deliver(inbox, f"{i:03}.eml", message("Backup volume", "Snapshot delivery.", payloads[i-1], NAMES[i-1]))
+    print("SANDBOX | 3 volumes in the configured local inbox.", flush=True)
+    child = subprocess.Popen(args)
+    try:
+        deadline = time.monotonic() + 4
+        first = []
+        while not first and time.monotonic() < deadline:
+            first = records(out)
+            if not first:
+                time.sleep(.05)
+        assert len(first) == 1 and first[0]["status"] == "INCOMPLETE" and first[0]["missing"] == [NAMES[2]]
+        time.sleep(.8)
+        print("DELIVERY | Fixture producer moves the inbox aside and creates a replacement.", flush=True)
+        inbox.rename(archive)
+        inbox.mkdir()
+        rc = child.wait(timeout=5)
+        assert rc == 2
+        previous, current = records(out)
+        assert previous == first[0] and current["status"] == "REVIEW" and not current["verified"]
+        assert current["issues"] == [{"reason": "inbox_directory_changed"}] and not list(inbox.iterdir())
+        print("CHECK | Watcher exits in REVIEW and asks for an explicit restart; old receipts preserved.",
+              flush=True)
+    finally:
+        if child.poll() is None:
+            child.kill()
+            child.wait()
+    return out
+
 def run_active_cancel(inbox, out, args, payloads):
     # Real work queue: 1 large attachment and 4 remaining deliveries.
     heavy = b"synthetic workload\x00" * 490_000
@@ -175,15 +210,23 @@ def main():
     mode = ap.add_mutually_exclusive_group()
     mode.add_argument("--cancel", action="store_true")
     mode.add_argument("--review", action="store_true")
+    mode.add_argument("--rotation", action="store_true")
     ap.add_argument("--scale", type=float, default=1)
     a = ap.parse_args()
     if not .3 <= a.scale <= 2:
         ap.error("scale must be 0.3 to 2")
+    def launch(path):
+        if a.review:
+            return run_review(path)
+        if a.rotation:
+            return run_rotation(path)
+        return run(path, a.cancel, a.scale)
+
     if a.workdir:
-        run_review(a.workdir) if a.review else run(a.workdir, a.cancel, a.scale)
+        launch(a.workdir)
     else:
         with tempfile.TemporaryDirectory(prefix="backup-sentry-") as d:
-            run_review(Path(d)) if a.review else run(Path(d), a.cancel, a.scale)
+            launch(Path(d))
 
 if __name__ == "__main__":
     main()

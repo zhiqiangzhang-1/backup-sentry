@@ -53,6 +53,23 @@ def load_manifest(path):
 def open_dir(path):
     return os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
 
+class DirectoryChanged(Exception):
+    def __init__(self, kind):
+        super().__init__(kind)
+        self.kind = kind
+
+def ensure_directory_current(path, fd, kind):
+    # Linux keeps an open descriptor alive across rename. A pinned descriptor
+    # makes children safe to open relative to it, but does not prove the configured
+    # path still names that directory.
+    try:
+        configured = os.stat(path, follow_symlinks=False)
+        if stat.S_ISDIR(configured.st_mode) and os.path.samestat(configured, os.fstat(fd)):
+            return
+    except OSError:
+        pass
+    raise DirectoryChanged(kind)
+
 def file_stamp(s):
     return (s.st_dev, s.st_ino, s.st_size, s.st_mtime_ns, s.st_ctime_ns)
 
@@ -144,6 +161,10 @@ class Sentry:
             return False
 
     def write_receipt(self, receipt):
+        return self._write_receipt(receipt, check_inbox=True)
+
+    def _write_receipt(self, receipt, check_inbox):
+        ensure_directory_current(self.out, self.out_fd, "output")
         self.seq += 1
         final = f"receipt-{self.run}-{self.seq:03}.json"
         tmp = f".receipt-{self.run}-{self.seq:03}.tmp"
@@ -158,9 +179,14 @@ class Sentry:
                 os.fsync(f.fileno())
             # Recheck the inbox as late as possible. A fresh, bounded recheck catches
             # known changes, but is not a filesystem transaction or a future guarantee.
+            if check_inbox:
+                ensure_directory_current(self.inbox, self.in_fd, "inbox")
             if receipt["status"] == "CHECKSUM_VERIFIED" and not self.snapshot_is_current():
                 self.event("inbox_changed", reason="verification_withheld")
                 return False
+            if check_inbox:
+                ensure_directory_current(self.inbox, self.in_fd, "inbox")
+            ensure_directory_current(self.out, self.out_fd, "output")
             # link() publishes a complete, new file and never overwrites an existing receipt.
             os.link(tmp, final, src_dir_fd=self.out_fd, dst_dir_fd=self.out_fd, follow_symlinks=False)
         finally:
@@ -331,6 +357,8 @@ class Sentry:
                         self.event("watching", batch=self.manifest["batch"], model="naive-bayes",
                                    paid_api_cost=0)
                         while True:
+                            ensure_directory_current(self.out, self.out_fd, "output")
+                            ensure_directory_current(self.inbox, self.in_fd, "inbox")
                             receipt = self.scan()
                             observed = bool(receipt["verified"] or receipt["issues"])
                             if (observed or self.previous is not None) and receipt != self.previous:
@@ -354,6 +382,19 @@ class Sentry:
                                 self.event("window_closed", status=receipt["status"])
                                 return 0 if receipt["status"] == "CHECKSUM_VERIFIED" else 2
                             time.sleep(interval)
+                    except DirectoryChanged as change:
+                        reason = change.kind + "_directory_changed"
+                        self.event(reason, reason="configured_path_changed", operator_action="restart")
+                        if change.kind == "inbox":
+                            review = self.receipt(
+                                {name: [] for name in self.manifest["volumes"]},
+                                [{"reason": reason}], scope_error=True)
+                            try:
+                                self._write_receipt(review, check_inbox=False)
+                            except DirectoryChanged:
+                                self.event("output_directory_changed",
+                                           reason="configured_path_changed", operator_action="restart")
+                        return 2
                     except Stop:
                         self.event("cancelled", note="pending work stopped; existing receipts preserved")
                         return 130

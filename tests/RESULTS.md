@@ -27,3 +27,16 @@ Four targeted tests reproduced a false clean receipt in the published version 1.
 | A conflicting declared-name delivery appears before publication | CHECKSUM_VERIFIED | Withholds the stale result; next scan reports REVIEW |
 
 The suite also exercises bounded retries through verification timeout, caps directories full of irrelevant entries, and runs a real child watcher from REVIEW to CHECKSUM_VERIFIED after a synthetic fixture producer removes a corrupt duplicate. The two publication-window tests make their local mutations at a controlled program boundary so the regression is deterministic. The solution uses [Python's file-descriptor-relative stat and fstat interfaces](https://docs.python.org/3/library/os.html#os.stat), and honours explicit [MIME decoding defects](https://docs.python.org/3/library/email.errors.html). Metadata checks help detect concurrent changes; they are not a cross-file filesystem transaction. The current suite contains 21 tests and uses only local synthetic data.
+
+
+## Version 3: directory rotation
+
+Three new synthetic tests fail on v2 and pass on v3. Linux [keeps open file descriptors valid across rename](https://man7.org/linux/man-pages/man2/rename.2.html); using [Python's file identity comparison](https://docs.python.org/3/library/os.path.html#os.path.samestat) to check the configured path is therefore separate from rechecking files relative to a held directory.
+
+| Local case | v2 | v3 |
+| --- | --- | --- |
+| Configured inbox is replaced immediately before a clean receipt | Certifies the old inbox | REVIEW, no stale matches published |
+| Replacement inbox arrives mid-watch | Keeps polling the retired directory | Stops in REVIEW; an explicit restart verifies the replacement |
+| Configured output is moved aside before publication | Writes in the retired output | Stops without writing a receipt in either destination |
+
+In the [rotation recording](../traces/v3/rotation-terminal.json), a real watcher detects an ordinary simulated directory rotation and preserves its earlier incomplete receipt. The full suite now has **24 tests**. These checks detect observed path changes and are not a cross-filesystem transaction. The scope remains a local Linux sandbox.

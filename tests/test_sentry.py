@@ -178,6 +178,74 @@ class Checks(unittest.TestCase):
         self.assertEqual((rc, r["status"]), (2, "REVIEW"))
         self.assertEqual(r["issues"], [{"reason": "inbox_limit"}])
 
+    def test_rotated_inbox_cannot_certify_files_from_the_old_directory(self):
+        for i in range(1, 5):
+            self.drop(i)
+        publish = Sentry.write_receipt
+        rotated = False
+
+        def rotate(sentry, receipt):
+            nonlocal rotated
+            if receipt["status"] == "CHECKSUM_VERIFIED" and not rotated:
+                rotated = True
+                self.inc.rename(self.inc.with_name("previous-inbox"))
+                self.inc.mkdir()
+            return publish(sentry, receipt)
+
+        with patch.object(Sentry, "write_receipt", rotate):
+            rc, r = self.watch()
+        self.assertTrue(rotated)
+        self.assertEqual((rc, r["status"], r["verified"]), (2, "REVIEW", {}))
+        self.assertEqual(r["issues"], [{"reason": "inbox_directory_changed"}])
+        self.assertFalse(list(self.inc.iterdir()))
+
+    def test_inbox_replacement_requires_explicit_restart(self):
+        for i in (1, 2, 4):
+            self.drop(i)
+        observed = []
+
+        def rotate_after_first_receipt(event):
+            observed.append(event)
+            if event["action"] == "receipt" and event["status"] == "INCOMPLETE":
+                self.inc.rename(self.inc.with_name("previous-inbox"))
+                self.inc.mkdir()
+                for i in range(1, 5):
+                    self.drop(i)
+
+        rc = Sentry(self.m, self.inc, self.out, rotate_after_first_receipt).watch(.05, .15, True)
+        self.assertEqual(rc, 2)
+        reports = records(self.out)
+        self.assertEqual([r["status"] for r in reports], ["INCOMPLETE", "REVIEW"])
+        self.assertTrue(any(e["action"] == "inbox_directory_changed" for e in observed))
+        restarted = self.out.with_name("restarted-out")
+        restarted.mkdir()
+        rc = Sentry(self.m, self.inc, restarted, self.logs.append).watch(.05, .15, True)
+        self.assertEqual((rc, records(restarted)[0]["status"]), (0, "CHECKSUM_VERIFIED"))
+
+    def test_rotated_output_never_publishes_to_stale_destination(self):
+        for i in range(1, 5):
+            self.drop(i)
+        retired = self.out.with_name("retired-out")
+        publish = Sentry.write_receipt
+        rotated = False
+
+        def rotate(sentry, receipt):
+            nonlocal rotated
+            if not rotated:
+                rotated = True
+                self.out.rename(retired)
+                self.out.mkdir()
+            return publish(sentry, receipt)
+
+        with patch.object(Sentry, "write_receipt", rotate):
+            rc = Sentry(self.m, self.inc, self.out, self.logs.append).watch(.05, .15, True)
+        self.assertTrue(rotated)
+        self.assertEqual(rc, 2)
+        self.assertFalse(records(retired))
+        self.assertFalse(list(retired.glob(".*.tmp")))
+        self.assertFalse(list(self.out.iterdir()))
+        self.assertTrue(any(e["action"] == "output_directory_changed" for e in self.logs))
+
     def test_symlink_and_oversize_input(self):
         outside = self.root / "outside.eml"
         outside.write_bytes(message("Volume", "Body", self.volumes[0], NAMES[0]).as_bytes())

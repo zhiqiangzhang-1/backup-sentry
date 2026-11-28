@@ -1,4 +1,4 @@
-"""Capture three actual CLI processes and render their elapsed terminal output.
+"""Capture four actual CLI processes and render their elapsed terminal output.
 Pillow, FFmpeg and DejaVu fonts are optional, for reproducing the video only.
 """
 import json
@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-TRACES = ROOT / "traces" / "v2"
+TRACES = ROOT / "traces" / "v3"
 W, H, FPS = 1280, 720, 24
 FONTROOT = Path("/usr/share/fonts/truetype/dejavu")
 
@@ -64,7 +64,8 @@ def clip(rows, elapsed, case):
     im, d = canvas()
     sub = {"normal": "01  /  Unattended from delivery to verified receipt",
            "review": "02  /  A damaged resend blocks clean verification",
-           "cancel": "03  /  One action interrupts an active read"}[case]
+           "rotation": "03  /  Directory replacement triggers a safe stop",
+           "cancel": "04  /  One action interrupts an active read"}[case]
     d.text((68, 141), sub, font=SUB, fill=DIM)
     d.rounded_rectangle((66, 191, 1214, 635), radius=20, fill="#101d2c", outline="#2d4c65", width=2)
     d.text((89, 210), "ACTUAL TERMINAL RECORDING   •   1× real time", font=SMALL, fill="#78ddce")
@@ -81,6 +82,8 @@ def clip(rows, elapsed, case):
     state = ("Pending work stopped; no receipt published." if case == "cancel" and any("CANCELLED" in t for t in visible)
              else "Four attachment digests match. Restore itself was not tested."
              if any("CHECKSUM_VERIFIED" in t for t in visible)
+             else "The watched directory changed. Inspect it and restart explicitly."
+             if case == "rotation" and any("INBOX_DIRECTORY_CHANGED" in t for t in visible)
              else "Four digests match, but the damaged named resend still needs review."
              if any("status=REVIEW" in t for t in visible)
              else "Waiting for the missing third volume. No human action."
@@ -89,7 +92,7 @@ def clip(rows, elapsed, case):
     d.text((67, 662), state, font=SUB, fill=INK)
     return im
 
-def render(output, auto, reviewed, stopped):
+def render(output, auto, reviewed, rotated, stopped):
     proc = subprocess.Popen(["ffmpeg", "-y", "-hide_banner", "-loglevel", "error",
         "-f", "rawvideo", "-pixel_format", "rgb24", "-video_size", f"{W}x{H}",
         "-framerate", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf",
@@ -104,12 +107,17 @@ def render(output, auto, reviewed, stopped):
              ["Volumes arrive out of order and can be resent under different names.",
               "An offline text model prioritizes checks. A trusted manifest decides what counts.",
               "The next clip is one uninterrupted, unattended run with timed synthetic deliveries."]), 6)
-        for rows, case in [(auto, "normal"), (reviewed, "review"), (stopped, "cancel")]:
+        for rows, case in [(auto, "normal"), (reviewed, "review"), (rotated, "rotation"), (stopped, "cancel")]:
             if case == "review":
                 hold(card("Four matches are not enough", "An unreadable named resend blocks a clean receipt.",
                     ["The full set is present, but one damaged duplicate names volume 3.",
                      "The watcher reports REVIEW instead of certifying the batch.",
                      "When the fixture producer withdraws it, the watcher reassesses automatically."]), 6)
+            if case == "rotation":
+                hold(card("The inbox itself can change", "A renamed directory can still be open.",
+                    ["A synthetic producer rotates the watched folder.",
+                     "The watcher flags REVIEW and stops, preserving its earlier receipt.",
+                     "It does not silently switch to an unreviewed replacement."]), 5)
             if case == "cancel":
                 hold(card("A separate stop test", "A real queue. One interrupt. No completed receipt.",
                     ["Five messages are waiting, including a large attachment.",
@@ -132,4 +140,5 @@ if __name__ == "__main__":
         base = Path(tmp)
         TRACES.mkdir(parents=True, exist_ok=True)
         render(Path(sys.argv[1]), capture(base, "normal", ["--scale", "2"]),
-               capture(base, "review", ["--review"]), capture(base, "cancel", ["--cancel"]))
+               capture(base, "review", ["--review"]), capture(base, "rotation", ["--rotation"]),
+               capture(base, "cancel", ["--cancel"]))

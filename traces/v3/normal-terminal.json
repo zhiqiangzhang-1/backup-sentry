@@ -1,0 +1,82 @@
+[
+  [
+    0.058,
+    "SANDBOX | local inbox; four manifest volumes; no credentials or network"
+  ],
+  [
+    0.102,
+    "000.00s | WATCHING      | batch=larkspur-nightly, model=naive-bayes, paid_api_cost=0"
+  ],
+  [
+    1.603,
+    "001.50s | READ          | message=7e94f0f02f, bytes=786"
+  ],
+  [
+    1.606,
+    "001.50s | ROUTE         | message=7e94f0f02f, model=naive-bayes, route=delivery, margin=2.716, hashed=1, deferred=0"
+  ],
+  [
+    1.606,
+    "001.50s | READ          | message=5f234185a2, bytes=792"
+  ],
+  [
+    1.607,
+    "001.51s | ROUTE         | message=5f234185a2, model=naive-bayes, route=delivery, margin=4.31, hashed=1, deferred=0"
+  ],
+  [
+    1.607,
+    "001.51s | READ          | message=e926d6d79b, bytes=804"
+  ],
+  [
+    1.609,
+    "001.51s | ROUTE         | message=e926d6d79b, model=naive-bayes, route=other, margin=-6.041, hashed=0, deferred=1"
+  ],
+  [
+    1.609,
+    "001.51s | READ          | message=08ff39a5ea, bytes=792"
+  ],
+  [
+    1.61,
+    "001.51s | ROUTE         | message=08ff39a5ea, model=naive-bayes, route=delivery, margin=5.592, hashed=1, deferred=0"
+  ],
+  [
+    1.61,
+    "001.51s | ESCALATION    | reason=unresolved_volumes, messages=1"
+  ],
+  [
+    1.614,
+    "001.51s | DEEP_CHECK    | message=e926d6d79b, hashed=1"
+  ],
+  [
+    1.614,
+    "001.51s | RECEIPT       | file=receipt-94fd92fc6c73-001.json, status=INCOMPLETE, missing=['larkspur-v3.zip'], verified=3, duplicates=1, restore=NOT_TESTED"
+  ],
+  [
+    6.272,
+    "DELIVERY | Volumes 1, 4 and 2 received; one resend; volume 3 not yet delivered."
+  ],
+  [
+    6.274,
+    "DELIVERY | Late attachment landed under an opaque filename; no operator input."
+  ],
+  [
+    6.401,
+    "006.30s | READ          | message=0c5b3518b9, bytes=800"
+  ],
+  [
+    6.402,
+    "006.30s | ROUTE         | message=0c5b3518b9, model=naive-bayes, route=delivery, margin=2.714, hashed=1, deferred=0"
+  ],
+  [
+    6.403,
+    "006.30s | RECEIPT       | file=receipt-94fd92fc6c73-002.json, status=CHECKSUM_VERIFIED, missing=[], verified=4, duplicates=1, restore=NOT_TESTED"
+  ],
+  [
+    6.403,
+    "006.30s | FINISHED      | status=CHECKSUM_VERIFIED"
+  ],
+  [
+    6.438,
+    "CHECK | 4/4 byte hashes match; 1 duplicate not counted; actual restore not tested."
+  ]
+]
