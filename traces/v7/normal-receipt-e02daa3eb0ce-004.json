@@ -1,0 +1,59 @@
+{
+  "batch": "larkspur-nightly",
+  "duplicates": 1,
+  "expected": {
+    "larkspur-v1.zip": "a00dba3966bac34f47e54776f43332c9758bfe67b2743fefdece04a0b68ee147",
+    "larkspur-v2.zip": "1fbed32b491e84637b96a702ab314584b462b285462ecda51038907d039ded05",
+    "larkspur-v3.zip": "f11c0c13db241002b9bfcdc4292fff4cddaa843ce94ae85ac2d23b5106a47654",
+    "larkspur-v4.zip": "b9ac2c3518069652c419e20069656ac96eccdc03de4f762a53001537e3a2f431"
+  },
+  "issues": [],
+  "missing": [],
+  "restore": "NOT_TESTED",
+  "status": "CHECKSUM_VERIFIED",
+  "verified": {
+    "larkspur-v1.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "7e94f0f02f",
+        "message_sha256": "4f96a8590a24c27c899e4fabbbce608a25fc2b2c646f3e84bf9657ddb3a07ce6",
+        "sha256": "a00dba3966bac34f47e54776f43332c9758bfe67b2743fefdece04a0b68ee147",
+        "slot": 1
+      },
+      {
+        "identity": "name_and_hash",
+        "message": "08ff39a5ea",
+        "message_sha256": "d4eccfd83d515cc994811bbb94caed10ed46b772570061cf130284724597bee8",
+        "sha256": "a00dba3966bac34f47e54776f43332c9758bfe67b2743fefdece04a0b68ee147",
+        "slot": 1
+      }
+    ],
+    "larkspur-v2.zip": [
+      {
+        "identity": "hash_only",
+        "message": "e926d6d79b",
+        "message_sha256": "ec38e9793f1f23ef1fa4516be149c07bb480581a9541b4ab3596b071187faf73",
+        "sha256": "1fbed32b491e84637b96a702ab314584b462b285462ecda51038907d039ded05",
+        "slot": 1
+      }
+    ],
+    "larkspur-v3.zip": [
+      {
+        "identity": "hash_only",
+        "message": "0c5b3518b9",
+        "message_sha256": "855993bda5d22711a7c359a4765522569ca472314f336404b4744a82d8a414ef",
+        "sha256": "f11c0c13db241002b9bfcdc4292fff4cddaa843ce94ae85ac2d23b5106a47654",
+        "slot": 1
+      }
+    ],
+    "larkspur-v4.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "5f234185a2",
+        "message_sha256": "83edeafd0f39ab6299b8a0cfe9eb9c2881a3bdcd3eba35b20c68b70ce2cf87fe",
+        "sha256": "b9ac2c3518069652c419e20069656ac96eccdc03de4f762a53001537e3a2f431",
+        "slot": 1
+      }
+    ]
+  }
+}

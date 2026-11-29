@@ -1,0 +1,45 @@
+{
+  "batch": "larkspur-nightly",
+  "duplicates": 0,
+  "expected": {
+    "larkspur-v1.zip": "a00dba3966bac34f47e54776f43332c9758bfe67b2743fefdece04a0b68ee147",
+    "larkspur-v2.zip": "1fbed32b491e84637b96a702ab314584b462b285462ecda51038907d039ded05",
+    "larkspur-v3.zip": "f11c0c13db241002b9bfcdc4292fff4cddaa843ce94ae85ac2d23b5106a47654",
+    "larkspur-v4.zip": "b9ac2c3518069652c419e20069656ac96eccdc03de4f762a53001537e3a2f431"
+  },
+  "issues": [],
+  "missing": [
+    "larkspur-v3.zip"
+  ],
+  "restore": "NOT_TESTED",
+  "status": "INCOMPLETE",
+  "verified": {
+    "larkspur-v1.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "7e94f0f02f",
+        "message_sha256": "5868796a2c581ae6139d969ea121349d0bc02f824ec10f513227d1e57cc82afb",
+        "sha256": "a00dba3966bac34f47e54776f43332c9758bfe67b2743fefdece04a0b68ee147",
+        "slot": 1
+      }
+    ],
+    "larkspur-v2.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "5f234185a2",
+        "message_sha256": "ca1abac102549d79a88548f3989b77de3cd0e260393d5569f014838780013a6c",
+        "sha256": "1fbed32b491e84637b96a702ab314584b462b285462ecda51038907d039ded05",
+        "slot": 1
+      }
+    ],
+    "larkspur-v4.zip": [
+      {
+        "identity": "name_and_hash",
+        "message": "08ff39a5ea",
+        "message_sha256": "97a1d9dc3400e714576ca8fd1379f77d0cb79e21396ac930a48895c01e919bad",
+        "sha256": "b9ac2c3518069652c419e20069656ac96eccdc03de4f762a53001537e3a2f431",
+        "slot": 1
+      }
+    ]
+  }
+}

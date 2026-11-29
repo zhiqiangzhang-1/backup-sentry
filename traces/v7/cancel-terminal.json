@@ -1,0 +1,26 @@
+[
+  [
+    0.44,
+    "SANDBOX | separate run; 5 received messages queued, including a ~9 MiB attachment."
+  ],
+  [
+    0.5,
+    "000.00s | WATCHING      | batch=larkspur-nightly, model=naive-bayes, paid_api_cost=0"
+  ],
+  [
+    0.5,
+    "000.00s | READ          | message=c2f6de3cb5, bytes=12740593"
+  ],
+  [
+    0.5,
+    "OPERATOR | SIGINT sent on the first READ event."
+  ],
+  [
+    0.535,
+    "000.04s | CANCELLED     | note=pending work stopped; existing receipts preserved"
+  ],
+  [
+    0.556,
+    "CHECK | exited 130 in 41 ms; 4 queued reads skipped; no receipt; originals unchanged."
+  ]
+]

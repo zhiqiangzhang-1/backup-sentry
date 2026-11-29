@@ -1,0 +1,74 @@
+[
+  [
+    0.058,
+    "SANDBOX | 4 good volumes and 1 malformed resend naming volume 3."
+  ],
+  [
+    0.119,
+    "000.00s | WATCHING      | batch=larkspur-nightly, model=naive-bayes, paid_api_cost=0"
+  ],
+  [
+    0.119,
+    "000.00s | READ          | message=7e94f0f02f, bytes=773"
+  ],
+  [
+    0.121,
+    "000.00s | ROUTE         | message=7e94f0f02f, model=naive-bayes, route=delivery, margin=3.815, hashed=1, deferred=0"
+  ],
+  [
+    0.121,
+    "000.00s | READ          | message=5f234185a2, bytes=773"
+  ],
+  [
+    0.123,
+    "000.00s | ROUTE         | message=5f234185a2, model=naive-bayes, route=delivery, margin=3.815, hashed=1, deferred=0"
+  ],
+  [
+    0.123,
+    "000.00s | READ          | message=e926d6d79b, bytes=773"
+  ],
+  [
+    0.124,
+    "000.01s | ROUTE         | message=e926d6d79b, model=naive-bayes, route=delivery, margin=3.815, hashed=1, deferred=0"
+  ],
+  [
+    0.124,
+    "000.01s | READ          | message=08ff39a5ea, bytes=773"
+  ],
+  [
+    0.125,
+    "000.01s | ROUTE         | message=08ff39a5ea, model=naive-bayes, route=delivery, margin=3.815, hashed=1, deferred=0"
+  ],
+  [
+    0.125,
+    "000.01s | READ          | message=cae586402c, bytes=782"
+  ],
+  [
+    0.128,
+    "000.01s | ROUTE         | message=cae586402c, model=naive-bayes, route=delivery, margin=1.056, hashed=0, deferred=0"
+  ],
+  [
+    0.128,
+    "000.01s | RECEIPT       | file=receipt-315047545bb0-001.json, status=REVIEW, missing=[], verified=4, duplicates=0, restore=NOT_TESTED"
+  ],
+  [
+    0.159,
+    "CHECK | 4/4 match, but the unreadable named resend still requires review."
+  ],
+  [
+    2.159,
+    "DELIVERY | Fixture producer withdraws the damaged duplicate; no operator input."
+  ],
+  [
+    2.384,
+    "002.27s | RECEIPT       | file=receipt-315047545bb0-002.json, status=CHECKSUM_VERIFIED, missing=[], verified=4, duplicates=0, restore=NOT_TESTED"
+  ],
+  [
+    2.384,
+    "002.27s | FINISHED      | status=CHECKSUM_VERIFIED"
+  ],
+  [
+    2.424,
+    "CHECK | Automatic recheck now verifies all four; restore untested."
+  ]
+]

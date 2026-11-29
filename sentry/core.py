@@ -150,13 +150,17 @@ class Sentry:
         self.previous = None
         self.last_escalation = None
         self.scan_stamps = {}
+        self._publishing_receipt = False
+        self._stop_requested = False
 
-    def event(self, action, **data):
+    def event(self, action, *, announce=True, **data):
         entry = {"run": self.run, "utc": datetime.now(timezone.utc).isoformat(timespec="milliseconds"),
                  "elapsed_s": round(time.monotonic() - self.start, 3), "action": action, **data}
         self.audit.write(json.dumps(entry, sort_keys=True) + "\n")
         self.audit.flush()
-        self.emit(entry)
+        if announce:
+            self.emit(entry)
+        return entry
 
     def snapshot_is_current(self):
         try:
@@ -197,16 +201,26 @@ class Sentry:
                 ensure_directory_current(self.inbox, self.in_fd, "inbox")
             ensure_directory_current(self.out, self.out_fd, "output")
             # link() publishes a complete, new file and never overwrites an existing receipt.
+            # Complete the audit of a receipt once its local publication starts.
+            # A stop during this short section still prevents all subsequent mail work.
+            self._publishing_receipt = True
+            if self._stop_requested:
+                raise Stop()
             os.link(tmp, final, src_dir_fd=self.out_fd, dst_dir_fd=self.out_fd, follow_symlinks=False)
+            entry = self.event("receipt", announce=False, file=final, status=receipt["status"],
+                               missing=receipt["missing"], verified=len(receipt["verified"]),
+                               duplicates=receipt["duplicates"], restore=receipt["restore"])
         finally:
             try:
                 if created:
                     os.unlink(tmp, dir_fd=self.out_fd)
             except FileNotFoundError:
                 pass
-        self.event("receipt", file=final, status=receipt["status"], missing=receipt["missing"],
-                   verified=len(receipt["verified"]), duplicates=receipt["duplicates"],
-                   restore=receipt["restore"])
+            finally:
+                self._publishing_receipt = False
+        if self._stop_requested:
+            raise Stop()
+        self.emit(entry)
         return True
 
     def scan(self):
@@ -359,7 +373,10 @@ class Sentry:
                              0o600, dir_fd=self.out_fd)
                 with os.fdopen(fd, "w") as self.audit:
                     def stop(signum, frame):
-                        raise Stop()
+                        if self._publishing_receipt:
+                            self._stop_requested = True
+                        else:
+                            raise Stop()
                     for sig in (signal.SIGINT, signal.SIGTERM):
                         old[sig] = signal.signal(sig, stop)
                     try:

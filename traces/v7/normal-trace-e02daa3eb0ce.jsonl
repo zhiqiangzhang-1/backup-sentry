@@ -1,0 +1,18 @@
+{"action": "watching", "batch": "larkspur-nightly", "elapsed_s": 0.0, "model": "naive-bayes", "paid_api_cost": 0, "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.381+00:00"}
+{"action": "read", "bytes": 786, "elapsed_s": 0.0, "message": "7e94f0f02f", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.382+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.003, "hashed": 1, "margin": 2.716, "message": "7e94f0f02f", "model": "naive-bayes", "route": "delivery", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.384+00:00"}
+{"action": "receipt", "duplicates": 0, "elapsed_s": 0.003, "file": "receipt-e02daa3eb0ce-001.json", "missing": ["larkspur-v2.zip", "larkspur-v3.zip", "larkspur-v4.zip"], "restore": "NOT_TESTED", "run": "e02daa3eb0ce", "status": "INCOMPLETE", "utc": "2026-11-29T12:31:53.384+00:00", "verified": 1}
+{"action": "read", "bytes": 792, "elapsed_s": 0.253, "message": "5f234185a2", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.634+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.256, "hashed": 1, "margin": 4.31, "message": "5f234185a2", "model": "naive-bayes", "route": "delivery", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.637+00:00"}
+{"action": "receipt", "duplicates": 0, "elapsed_s": 0.256, "file": "receipt-e02daa3eb0ce-002.json", "missing": ["larkspur-v2.zip", "larkspur-v3.zip"], "restore": "NOT_TESTED", "run": "e02daa3eb0ce", "status": "INCOMPLETE", "utc": "2026-11-29T12:31:53.637+00:00", "verified": 2}
+{"action": "read", "bytes": 804, "elapsed_s": 0.506, "message": "e926d6d79b", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.888+00:00"}
+{"action": "route", "deferred": 1, "elapsed_s": 0.508, "hashed": 0, "margin": -6.041, "message": "e926d6d79b", "model": "naive-bayes", "route": "other", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.890+00:00"}
+{"action": "read", "bytes": 792, "elapsed_s": 0.508, "message": "08ff39a5ea", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.890+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.511, "hashed": 1, "margin": 5.592, "message": "08ff39a5ea", "model": "naive-bayes", "route": "delivery", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.892+00:00"}
+{"action": "escalation", "elapsed_s": 0.511, "messages": 1, "reason": "unresolved_volumes", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.892+00:00"}
+{"action": "deep_check", "elapsed_s": 0.512, "hashed": 1, "message": "e926d6d79b", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:53.894+00:00"}
+{"action": "receipt", "duplicates": 1, "elapsed_s": 0.513, "file": "receipt-e02daa3eb0ce-003.json", "missing": ["larkspur-v3.zip"], "restore": "NOT_TESTED", "run": "e02daa3eb0ce", "status": "INCOMPLETE", "utc": "2026-11-29T12:31:53.894+00:00", "verified": 3}
+{"action": "read", "bytes": 800, "elapsed_s": 0.763, "message": "0c5b3518b9", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:54.144+00:00"}
+{"action": "route", "deferred": 0, "elapsed_s": 0.765, "hashed": 1, "margin": 2.714, "message": "0c5b3518b9", "model": "naive-bayes", "route": "delivery", "run": "e02daa3eb0ce", "utc": "2026-11-29T12:31:54.146+00:00"}
+{"action": "receipt", "duplicates": 1, "elapsed_s": 0.765, "file": "receipt-e02daa3eb0ce-004.json", "missing": [], "restore": "NOT_TESTED", "run": "e02daa3eb0ce", "status": "CHECKSUM_VERIFIED", "utc": "2026-11-29T12:31:54.146+00:00", "verified": 4}
+{"action": "finished", "elapsed_s": 0.765, "run": "e02daa3eb0ce", "status": "CHECKSUM_VERIFIED", "utc": "2026-11-29T12:31:54.146+00:00"}

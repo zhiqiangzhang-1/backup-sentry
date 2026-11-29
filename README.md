@@ -34,6 +34,8 @@ Manifest schema: JSON object with a safe slug in `batch` and a `volumes` mapping
 
 The polling wait never intentionally extends beyond the remaining `--timeout`. The watcher still performs a final scan; that scan and OS scheduling can add time.
 
+A stop during a final receipt publication can leave an already committed receipt. The audit records that receipt before cancellation; the watcher does not continue processing mail.
+
 ## Read the receipt
 
 | Status | Meaning |
@@ -43,9 +45,9 @@ The polling wait never intentionally extends beyond the remaining `--timeout`. T
 | `CHECKSUM_VERIFIED` | Every expected digest has a qualifying received copy, with no declared-name checksum conflict in the batch. |
 | `NOT_TESTED` | Restore status, always reported separately. Nothing is extracted, decrypted, or restored. |
 
-The current recording and receipt evidence are in [`traces/v6/`](traces/v6/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
+The current recording and receipt evidence are in [`traces/v7/`](traces/v7/), from four real runs in the synthetic sandbox. Inspect `normal-*`, `review-*`, `rotation-*` and `cancel-*` for receipt transitions and stops. Earlier baseline traces stay in `traces/`. The associated video plays back the recorded terminal transcript at actual elapsed timing, with title cards and a pause for reading. Silent captions and terminal output carry the full story. The base commands above do not need the optional video renderer (`media/render_demo.py`).
 
-**Audit this unattended run:** In the [v6 trace](traces/v6/normal-trace-f310877816cd.jsonl#L9-L13), the model routes the opaque volume-2 attachment to `other`. The missing-volume rule automatically escalates and hashes it. The [final receipt](traces/v6/normal-receipt-f310877816cd-004.json) credits the same message as `hash_only` and shows 4/4 after the late third volume arrives. The model prioritizes work; only the manifest digests determine the result.
+**Audit this unattended run:** In the [v7 trace](traces/v7/normal-trace-e02daa3eb0ce.jsonl#L9-L13), the model routes the opaque volume-2 attachment to `other`. The missing-volume rule automatically escalates and hashes it. The [final receipt](traces/v7/normal-receipt-e02daa3eb0ce-004.json) credits the same message as `hash_only` and shows 4/4 after the late third volume arrives. The model prioritizes work; only the manifest digests determine the result.
 
 [Memory comparison and reproduction](tests/RESULTS.md#version-5-lower-peak-memory). The local parser retains the mail size limit and does not extract attachments.
 

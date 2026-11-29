@@ -1,0 +1,54 @@
+[
+  [
+    0.053,
+    "SANDBOX | 3 volumes in the configured local inbox."
+  ],
+  [
+    0.097,
+    "000.00s | WATCHING      | batch=larkspur-nightly, model=naive-bayes, paid_api_cost=0"
+  ],
+  [
+    0.097,
+    "000.00s | READ          | message=7e94f0f02f, bytes=773"
+  ],
+  [
+    0.099,
+    "000.00s | ROUTE         | message=7e94f0f02f, model=naive-bayes, route=delivery, margin=3.815, hashed=1, deferred=0"
+  ],
+  [
+    0.099,
+    "000.00s | READ          | message=5f234185a2, bytes=773"
+  ],
+  [
+    0.1,
+    "000.00s | ROUTE         | message=5f234185a2, model=naive-bayes, route=delivery, margin=3.815, hashed=1, deferred=0"
+  ],
+  [
+    0.1,
+    "000.00s | READ          | message=08ff39a5ea, bytes=773"
+  ],
+  [
+    0.101,
+    "000.01s | ROUTE         | message=08ff39a5ea, model=naive-bayes, route=delivery, margin=3.815, hashed=1, deferred=0"
+  ],
+  [
+    0.101,
+    "000.01s | RECEIPT       | file=receipt-27b6876e2ca7-001.json, status=INCOMPLETE, missing=['larkspur-v3.zip'], verified=3, duplicates=0, restore=NOT_TESTED"
+  ],
+  [
+    0.905,
+    "DELIVERY | Fixture producer moves the inbox aside and creates a replacement."
+  ],
+  [
+    1.105,
+    "001.01s | INBOX_DIRECTORY_CHANGED | reason=configured_path_changed, operator_action=restart"
+  ],
+  [
+    1.105,
+    "001.01s | RECEIPT       | file=receipt-27b6876e2ca7-002.json, status=REVIEW, missing=['larkspur-v1.zip', 'larkspur-v2.zip', 'larkspur-v3.zip', 'larkspur-v4.zip'], verified=0, duplicates=0, restore=NOT_TESTED"
+  ],
+  [
+    1.119,
+    "CHECK | Watcher exits in REVIEW and asks for an explicit restart; old receipts preserved."
+  ]
+]
