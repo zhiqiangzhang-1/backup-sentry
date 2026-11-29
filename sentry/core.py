@@ -380,49 +380,50 @@ class Sentry:
                     for sig in (signal.SIGINT, signal.SIGTERM):
                         old[sig] = signal.signal(sig, stop)
                     try:
-                        self.event("watching", batch=self.manifest["batch"], model="naive-bayes",
-                                   paid_api_cost=0)
-                        while True:
-                            ensure_directory_current(self.out, self.out_fd, "output")
-                            ensure_directory_current(self.inbox, self.in_fd, "inbox")
-                            receipt = self.scan()
-                            observed = bool(receipt["verified"] or receipt["issues"])
-                            if (observed or self.previous is not None) and receipt != self.previous:
-                                if not self.write_receipt(receipt):
-                                    remaining = timeout - (time.monotonic() - self.start)
-                                    if remaining > 0:
-                                        time.sleep(min(interval, remaining))
-                                        continue
-                                    receipt = self.receipt(
-                                        {name: [] for name in self.manifest["volumes"]},
-                                        [{"reason": "inbox_changed_during_verification"}], scope_error=True)
-                                    if receipt != self.previous:
+                        try:
+                            self.event("watching", batch=self.manifest["batch"], model="naive-bayes",
+                                       paid_api_cost=0)
+                            while True:
+                                ensure_directory_current(self.out, self.out_fd, "output")
+                                ensure_directory_current(self.inbox, self.in_fd, "inbox")
+                                receipt = self.scan()
+                                observed = bool(receipt["verified"] or receipt["issues"])
+                                if (observed or self.previous is not None) and receipt != self.previous:
+                                    if not self.write_receipt(receipt):
+                                        remaining = timeout - (time.monotonic() - self.start)
+                                        if remaining > 0:
+                                            time.sleep(min(interval, remaining))
+                                            continue
+                                        receipt = self.receipt(
+                                            {name: [] for name in self.manifest["volumes"]},
+                                            [{"reason": "inbox_changed_during_verification"}], scope_error=True)
+                                        if receipt != self.previous:
+                                            self.write_receipt(receipt)
+                                    self.previous = receipt
+                                if stop_on_verified and receipt["status"] == "CHECKSUM_VERIFIED":
+                                    self.event("finished", status=receipt["status"])
+                                    return 0
+                                remaining = timeout - (time.monotonic() - self.start)
+                                if remaining <= 0:
+                                    if self.previous is None:
                                         self.write_receipt(receipt)
-                                self.previous = receipt
-                            if stop_on_verified and receipt["status"] == "CHECKSUM_VERIFIED":
-                                self.event("finished", status=receipt["status"])
-                                return 0
-                            remaining = timeout - (time.monotonic() - self.start)
-                            if remaining <= 0:
-                                if self.previous is None:
-                                    self.write_receipt(receipt)
-                                self.event("window_closed", status=receipt["status"])
-                                return 0 if receipt["status"] == "CHECKSUM_VERIFIED" else 2
-                            # Keep the final scan without intentionally waiting past the deadline.
-                            time.sleep(min(interval, remaining))
-                    except DirectoryChanged as change:
-                        reason = change.kind + "_directory_changed"
-                        self.event(reason, reason="configured_path_changed", operator_action="restart")
-                        if change.kind == "inbox":
-                            review = self.receipt(
-                                {name: [] for name in self.manifest["volumes"]},
-                                [{"reason": reason}], scope_error=True)
-                            try:
-                                self._write_receipt(review, check_inbox=False)
-                            except DirectoryChanged:
-                                self.event("output_directory_changed",
-                                           reason="configured_path_changed", operator_action="restart")
-                        return 2
+                                    self.event("window_closed", status=receipt["status"])
+                                    return 0 if receipt["status"] == "CHECKSUM_VERIFIED" else 2
+                                # Keep the final scan without intentionally waiting past the deadline.
+                                time.sleep(min(interval, remaining))
+                        except DirectoryChanged as change:
+                            reason = change.kind + "_directory_changed"
+                            self.event(reason, reason="configured_path_changed", operator_action="restart")
+                            if change.kind == "inbox":
+                                review = self.receipt(
+                                    {name: [] for name in self.manifest["volumes"]},
+                                    [{"reason": reason}], scope_error=True)
+                                try:
+                                    self._write_receipt(review, check_inbox=False)
+                                except DirectoryChanged:
+                                    self.event("output_directory_changed",
+                                               reason="configured_path_changed", operator_action="restart")
+                            return 2
                     except Stop:
                         self.event("cancelled", note="pending work stopped; existing receipts preserved")
                         return 130

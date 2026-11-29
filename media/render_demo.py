@@ -12,7 +12,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
-TRACES = ROOT / "traces" / "v7"
+TRACES = ROOT / "traces" / "v8"
 W, H, FPS = 1280, 720, 24
 FONTROOT = Path("/usr/share/fonts/truetype/dejavu")
 
