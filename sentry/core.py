@@ -1,4 +1,5 @@
 """Offline receiver-side reconciler. Attachment bytes are hashed, never extracted."""
+import errno
 import hashlib
 import io
 import json
@@ -183,7 +184,18 @@ class Sentry:
         tmp = f".receipt-{self.run}-{self.seq:03}.tmp"
         created = False
         try:
-            new = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.out_fd)
+            try:
+                new = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600, dir_fd=self.out_fd)
+            except OSError as failure:
+                # An already-open audit may still work when creating files no longer does.
+                # If it cannot be written, keep the original output error for the CLI.
+                try:
+                    self.event("output_write_failed", announce=False, stage="receipt_create",
+                               error=errno.errorcode.get(failure.errno, "UNKNOWN"),
+                               operator_action="check_output_and_restart")
+                except OSError:
+                    pass
+                raise
             created = True
             with os.fdopen(new, "w") as f:
                 json.dump(receipt, f, indent=2, sort_keys=True)
